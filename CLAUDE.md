@@ -17,7 +17,7 @@ library `octopus4rust`: the model, the figures, the verdict, the proposals --
 `cargo-octopus4rust`: the command line, `cargo metadata`, the syn reader and the
 reports. Both hold only the reservation of the names at 0.0.1 until slice 1.
 
-`docs/DESIGN.md` is the design, settled on 2026-12-25 -- decisions O1 to O10 --
+`docs/DESIGN.md` is the design, settled on 2026-12-25 -- decisions O1 to O11 --
 and `docs/PLAN.md` the slices that build it, each with its tests; `docs/ADRs/`
 holds the decisions and what forced them. Read them before changing anything.
 

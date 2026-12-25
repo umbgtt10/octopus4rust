@@ -1,0 +1,10 @@
+// Copyright 2026 Umberto Gotti <umberto.gotti@umbertogotti.dev>
+// Licensed under the MIT License
+// SPDX-License-Identifier: MIT
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TypeShape {
+    Trait(String),
+    Struct(String),
+    Data,
+}

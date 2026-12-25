@@ -4,7 +4,16 @@
 [workspace]
 resolver = "2"
 members = [
+    "aliased-record",
+    "builder-root",
     "clean-body",
+    "crossing-path",
+    "dispatch",
+    "exposed-step",
+    "hand-offs",
+    "interior-reader",
+    "record-of-arms",
+    "split-crossing",
 ]
 
 [workspace.package]

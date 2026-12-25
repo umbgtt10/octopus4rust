@@ -2,4 +2,8 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+mod command;
 mod main_tests;
+mod reading;
+mod report;
+mod workspace;
