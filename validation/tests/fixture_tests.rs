@@ -8,7 +8,7 @@ use serde_json::json;
 use std::path::Path;
 use validation::fixture::Fixture;
 
-const CASES: [&str; 9] = [
+const CASES: [&str; 10] = [
     "aliased-record",
     "builder-root",
     "clean-body",
@@ -18,6 +18,7 @@ const CASES: [&str; 9] = [
     "hand-offs",
     "interior-reader",
     "record-of-arms",
+    "split-crossing",
 ];
 
 fn body(report: &Value, case: &str, name: &str) -> Value {
@@ -113,6 +114,17 @@ fn run_over_a_crossing_path_finds_one_crossing_and_its_pair() {
 }
 
 #[test]
+fn run_over_a_crossing_split_across_own_methods_finds_it() {
+    // Arrange & Act
+    let ledger = body(&report(), "split-crossing", "Ledger");
+
+    // Assert
+    let figures =
+        ["arms", "crossings", "knot", "pairs", "pass_throughs"].map(|name| figure(&ledger, name));
+    assert_eq!(figures, [2, 1, 1, 1, 2]);
+}
+
+#[test]
 fn run_over_a_dispatch_finds_a_route_and_no_crossing() {
     // Arrange & Act
     let router = body(&report(), "dispatch", "Router");
@@ -205,6 +217,7 @@ fn run_over_the_fixture_reads_every_body_and_no_record() {
             "hand-offs/src/lib.rs Hub",
             "interior-reader/src/lib.rs Ledger",
             "record-of-arms/src/lib.rs Hub",
+            "split-crossing/src/lib.rs Ledger",
         ]
     );
 }

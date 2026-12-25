@@ -20,6 +20,11 @@ workspace hold a `Cell`, a `RefCell`, a lock or an atomic is written whatever it
 the workspace is taken as written. A path touching several arms and writing at most one is a **join**, counted and not
 refused. The **knot** adds up, over every method, the arms its most-writing path writes beyond the first.
 
+A call to the body's own method is followed into it, as a hand-off is, to the same depth: a callee of one path joins
+the caller's path, and one of several branches it, a branch for each of its paths. A crossing split across the body's
+own methods is still a crossing, counted in each method that carries it (O11, the owner, 2026-12-25, after slice 2's
+first run).
+
 ## Forcing constraints / Evidence
 
 - **The target shape must score zero** (the design's section 10): the body steps one arm, hands its facts to reactions
@@ -35,4 +40,9 @@ refused. The **knot** adds up, over every method, the arms its most-writing path
 - **By method:** simpler to read, and it refuses the dispatcher of the very shape it asks for.
 - **Any two arms touched, read or written:** every write beside a notification would count, and the observer, met
   everywhere, would dominate every body's figure.
+- **Own calls feeding `reach` alone:** a method calling only the body's own methods is a route whatever they write,
+  so any crossing passes once each of its writes moves into a method of its own. Measured, protocol A's hub fell from
+  the probe's knot of 36 to 7 that way; followed, its knot is 112.
+- **The knot over entry methods alone**, those no other method of the body calls: each crossing counted once, but a
+  hub funnelling everything through one handler scores the handler alone -- 3 for protocol A's hub.
 - **Receivers alone:** a door holding a `RefCell` behind `&self` would pass for a reader while changing state.

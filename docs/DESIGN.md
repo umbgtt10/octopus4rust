@@ -1,6 +1,6 @@
 # octopus4rust -- design
 
-- **Status:** Settled. Section 3 is the owner's; decisions O1 to O10 (section 15) were settled by the owner on
+- **Status:** Settled. Section 3 is the owner's; decisions O1 to O11 (section 15) were settled by the owner on
   2026-12-25, as recommended. [`PLAN.md`](PLAN.md) builds it.
 - **Date:** 2026-12-25
 
@@ -71,11 +71,11 @@ quality justifies a slight loss of performance in the long run.
 | **record** | a struct of public fields and derives, with no behaviour. An arm in a record counts for itself: a record bundling eight arms gives its holder eight, not one. A record is never judged itself |
 | **state** | every other field: data the body owns |
 | **written, read** | an arm is written by a call taking `&mut self` or `self`, read by one taking `&self`. A trait whose implementations in the workspace hold a `Cell`, a `RefCell`, a lock or an atomic is written whatever its receivers say; a trait from outside the workspace is taken as written |
-| **path** | a straight run through a method's body. Each arm of a `match` and each branch of an `if` begins a path of its own |
+| **path** | a straight run through a method's body. Each arm of a `match` and each branch of an `if` begins a path of its own; a call to the body's own method, or a hand-off followed, takes in the callee's run -- joined to the path when the callee has one path, a branch for each of its paths when it has several |
 | **crossing** | a path writing two arms or more |
 | **join** | a path touching two arms or more and writing at most one: a query combining several, or one write and its notifications |
 | **pass-through** | a method whose whole reach, through the body's own methods, is one arm |
-| **route** | a method none of whose paths touches more than one arm: one that only calls the body's own methods, or a dispatch handing each case to one arm |
+| **route** | a method none of whose paths touches more than one arm while it reaches two or more: a dispatch handing each case to one arm, directly or through the body's own methods |
 | **exposed step** | a public method the body itself calls and no production code outside the body calls: public only so that tests can reach it |
 | **composition root** | a body whose job is to assemble arms: a builder -- a `build(self)` returning another type, as grout4rust recognises one -- or a body whose every method is a constructor or consumes `self` |
 
@@ -87,7 +87,8 @@ With syn, from each member's `src/`, under every `cfg`, as mudball4rust reads
 - every struct's fields, generics and bounds; every trait's methods and receivers; every `impl` block, inherent and of a
   trait, with each method's body;
 - in each method: the paths from `self` to an arm -- through records, `let` aliases and destructuring -- and each call
-  made on an arm, split into paths at every `match` arm and `if` branch; the calls to the body's own methods;
+  made on an arm, split into paths at every `match` arm and `if` branch; the calls to the body's own methods, each
+  followed into the callee as a hand-off is, so that a crossing split across the body's own methods is still one (O11);
 - **hand-offs:** a record, or several arms, passed to a function or a method of the same crate is followed into it, and
   the method is credited with the arms the callee touches. A callee outside the crate counts as touching everything it
   is given, and the report names it as unresolved.
@@ -110,7 +111,9 @@ Per body:
 | `reach` | the most arms one method reaches through the body's own calls |
 
 The knot is the figure a change must not raise. It is zero in the shape of section 10 however many arms and rules a
-body has, and grows by one for each arm a method writes beyond its first. The workspace's figure is the sum of its
+body has, and grows by one for each arm a method writes beyond its first. A crossing in a method the body calls counts
+again in each method that calls it, since each carries it on a path: unwinding it at its source clears it from every
+caller at once. The workspace's figure is the sum of its
 bodies' knots, reported for the trend.
 
 ## 7. The verdict
@@ -212,7 +215,9 @@ Under the family's rules:
   arm per arm.
 
 Every path then writes one arm, the dispatch's cases being paths of their own, so the knot is zero however many arms
-and rules there are, and each rule between two parts is a named struct. A body may hold any number of arms; it may not
+and rules there are, and each rule between two parts is a named struct. That holds when an input's commands leave the
+call that stepped it: the body returns them, and each comes back as an input of its own. A method that steps one arm
+and hands the commands to others in the same call writes two arms on one path, a knot of one for that method. A body may hold any number of arms; it may not
 write two of them on one path ([ADR-ACrossingIsAPathWritingTwoArms](ADRs/ADR-ACrossingIsAPathWritingTwoArms.md)).
 
 The literature names two costs. The order of effects within one event becomes the order of the reactions and the
@@ -264,40 +269,51 @@ otherwise only by tests, 5 only by tests and 1 by nothing: 76 exposed steps, pub
 
 ### By the reader
 
-Slice 2's reader over the same workspaces (2026-12-25): paths split and hand-offs followed as section 5 says, each
-workspace read in under half a second. A body here is a struct holding an arm and having behaviour; records are not
-counted.
+Slice 2's reader over the same workspaces (2026-12-25): paths split, hand-offs and the body's own calls followed as
+section 5 says, each workspace read in under half a second. A body here is a struct holding an arm and having
+behaviour; records are not counted.
 
 | | bodies | knot 0 | 1-2 | 3-5 | 6-7 | 8 or more | crossings 6 or more | composition roots |
 |---|---|---|---|---|---|---|---|---|
-| platform | 91 | 83 | 8 | 0 | 0 | 0 | 0 | 1 |
-| protocol A | 135 | 121 | 6 | 4 | 4 | 0 | 2 | 9 |
-| protocol B | 68 | 62 | 2 | 1 | 1 | 2 | 2 | 1 |
-| simulator | 25 | 22 | 1 | 2 | 0 | 0 | 0 | 3 |
-| faction, cartel | 70 | 58 | 7 | 4 | 1 | 0 | 0 | 4 |
-| stern4rust, dry4rust, mudball4rust, ripe4rust, serge4rust | 76 | 71 | 3 | 2 | 0 | 0 | 0 | 0 |
-| **all** | **465** | **417** | **27** | **13** | **6** | **2** | **4** | **18** |
+| platform | 91 | 83 | 7 | 1 | 0 | 0 | 0 | 1 |
+| protocol A | 135 | 119 | 5 | 4 | 1 | 6 | 5 | 9 |
+| protocol B | 68 | 60 | 3 | 1 | 1 | 3 | 3 | 1 |
+| simulator | 25 | 21 | 2 | 1 | 0 | 1 | 1 | 3 |
+| faction, cartel | 70 | 54 | 7 | 4 | 2 | 3 | 1 | 4 |
+| stern4rust, dry4rust, mudball4rust, ripe4rust, serge4rust | 76 | 71 | 3 | 1 | 0 | 1 | 0 | 0 |
+| **all** | **465** | **408** | **27** | **12** | **4** | **14** | **10** | **18** |
 
-At the defaults, four are refused:
+At the defaults, 15 of the 465 are refused:
 
 | body | arms | crossings | knot |
 |---|---|---|---|
-| protocol B's hub | 10 | 21 | 34 |
-| protocol B's node | 8 | 6 | 8 |
-| protocol A's hub | 8 | 7 | 7 |
-| protocol A's process harness | 3 | 7 | 7 |
+| protocol B's hub | 10 | 40 | 137 |
+| protocol A's hub | 8 | 65 | 112 |
+| protocol A's consensus | 7 | 24 | 67 |
+| protocol B's node | 8 | 8 | 16 |
+| faction's protocol | 3 | 16 | 16 |
+| protocol A's process harness | 3 | 14 | 14 |
+| protocol A's node | 7 | 5 | 13 |
+| protocol B's simulated cluster | 3 | 12 | 13 |
+| protocol A's malicious node | 4 | 9 | 12 |
+| a recipe of faction's system tests | 3 | 5 | 10 |
+| protocol A's event source | 3 | 4 | 8 |
+| the simulator's protocol B page | 3 | 8 | 8 |
+| a state of faction's | 4 | 3 | 8 |
+| dry4rust's command dispatcher | 6 | 2 | 8 |
+| protocol A's recovery host | 4 | 6 | 6 |
 
 Paths lowered the figures the probe could only bound: the platform's cluster deployment model falls from a knot of 22 to
 2, and protocol A's record of dependencies is a record, never judged. The highest composition root, protocol B's node
 builder, has a knot of 7.
 
-Protocol A's hub falls from 36 to 7 for another reason, one section 5 sets: a call to the body's own method counts
-toward `reach` only, never toward the writes of the path making it. The hub's message handler writes two arms itself and
-hands the rest to its own methods -- one notes the sender with discovery, one joins, one probes, one dispatches to
-consensus -- each writing one arm or two. By section 4 the handler is then little more than a route, though the rule
-joining those writes lives in it; and any crossing passes for a route once each of its writes moves into a method of its
-own. Following own calls into the caller's paths, as hand-offs are followed, would close it, at a price the knot must
-settle: a callee's writes counted once in itself and again in every caller. Open, for the owner (section 15).
+The body's own calls raised them. A first run, own calls counting toward `reach` alone as section 5 first had it,
+refused four bodies and put protocol A's hub at a knot of 7: its message handler writes two arms itself and hands the
+rest to its own methods -- one notes the sender with discovery, one joins, one probes, one dispatches to consensus --
+and any crossing passed for a route once each of its writes moved into a method of its own. Followed, the handler
+writes four arms on one path, and the hub's knot is 112 (O11). Counting the knot over entry methods alone -- those no
+other method of the body calls -- would count each crossing once, but put the hub at 3, everything it does funnelling
+through the one handler; rejected.
 
 ## 12. How it fits the family's rules
 
@@ -370,12 +386,9 @@ Settled by the owner on 2026-12-25, each as recommended.
 | O8 | exposed steps | reported, not refused | refused above a threshold |
 | O9 | hand-offs | followed within the crate; an unresolved one counts as touching everything it is given, and is named | never followed |
 | O10 | the gate | in serge4rust, after shuck4rust and before mudball4rust; the commit message's scores stay grip and braintax | the knot added to the commit message's scores |
+| O11 | the body's own calls | followed into the callee as a hand-off is, to the same depth, a callee of one path joined to the caller's and one of several branching it; the knot still summed over every method | own calls feeding `reach` alone, a crossing split across the body's own methods passing; the knot over entry methods alone |
 
-Open, for the owner:
-
-| | decision | recommended | alternatives |
-|---|---|---|---|
-| O11 | does a call to the body's own method carry the callee's writes into the caller's path | yes, followed as a hand-off is, each of the callee's paths a branch of the caller's, to the same depth | no, as section 5 has it: own calls feed `reach` only, and a crossing split across the body's own methods passes |
+O11 was settled on the same day, after slice 2's first run (section 11).
 
 ## 16. How it is built
 

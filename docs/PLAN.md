@@ -1,9 +1,8 @@
 # octopus4rust -- plan
 
-- **Status:** Slices 0, 1 and 2 built (branches `slice-0`, `slice-1`, `slice-2`); slice 3 next, after the owner
-  settles whether own calls are followed (DESIGN, section 11, *By the reader*).
+- **Status:** Slices 0, 1 and 2 built (branches `slice-0`, `slice-1`, `slice-2`); slice 3 next.
 - **Date:** 2026-12-25
-- **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O10 settled by the owner on 2026-12-25.
+- **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O11 settled by the owner on 2026-12-25.
 
 Seven slices, each on a branch of its own stacked on the one before, each gated on its own and merged by the owner.
 Every test is written first and seen failing for the reason expected. The test names below follow the house's
@@ -95,7 +94,9 @@ As built: the per-case tests run the built binary over the fixture, as `run_over
 `validation/tests/fixture_tests.rs`, beside the reader's own tests under `crates/cli/tests/reading/`. A `return` ends its
 path: a guard clause's path holds what came before it and not what follows, and an `if` without an `else` adds an empty
 path. The walker is two parts: `StepWalker` records each method's steps -- calls, bindings, branches, exits -- from the
-syntax alone, and `StepReading` decides what each step touches, follows hand-offs, and assembles the paths. The run over
+syntax alone, and `StepReading` decides what each step touches, follows hand-offs and the body's own calls (O11), and
+assembles the paths; a callee of one path joins the caller's run, and one of several branches it. The fixture's
+`split-crossing` case is a crossing split across the body's own methods. The run over
 the workspaces is recorded in the design (section 11, *By the reader*).
 
 ## Slice 3 -- the verdict

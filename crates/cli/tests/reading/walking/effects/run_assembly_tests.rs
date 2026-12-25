@@ -45,6 +45,39 @@ fn added_effects_join_their_touches_and_name_each_call_once() {
 }
 
 #[test]
+fn added_followed_run_of_one_path_joins_its_touches_to_the_run() {
+    // Arrange
+    let mut assembly = RunAssembly::default();
+
+    // Act
+    assembly.added(StepEffect {
+        touches: vec![written(0)],
+        ..StepEffect::default()
+    });
+    assembly.added(StepEffect {
+        followed: Some(vec![PathRun {
+            touches: vec![written(1)],
+            ..PathRun::default()
+        }]),
+        ..StepEffect::default()
+    });
+    assembly.added(StepEffect {
+        touches: vec![written(2)],
+        ..StepEffect::default()
+    });
+    let walked = assembly.finished(false);
+
+    // Assert
+    assert_eq!(
+        walked.run,
+        PathRun {
+            touches: vec![written(0), written(1), written(2)],
+            ..PathRun::default()
+        }
+    );
+}
+
+#[test]
 fn added_followed_runs_branch_after_the_touches_so_far() {
     // Arrange
     let mut assembly = RunAssembly::default();
@@ -52,10 +85,16 @@ fn added_followed_runs_branch_after_the_touches_so_far() {
     // Act
     assembly.added(StepEffect {
         touches: vec![written(0)],
-        followed: Some(vec![PathRun {
-            touches: vec![written(1)],
-            ..PathRun::default()
-        }]),
+        followed: Some(vec![
+            PathRun {
+                touches: vec![written(1)],
+                ..PathRun::default()
+            },
+            PathRun {
+                touches: vec![written(2)],
+                ..PathRun::default()
+            },
+        ]),
         ..StepEffect::default()
     });
     let walked = assembly.finished(false);
@@ -63,11 +102,18 @@ fn added_followed_runs_branch_after_the_touches_so_far() {
     // Assert
     assert_eq!(
         walked.run.branches,
-        vec![vec![PathRun {
-            touches: vec![written(1)],
-            from: 1,
-            ..PathRun::default()
-        }]]
+        vec![vec![
+            PathRun {
+                touches: vec![written(1)],
+                from: 1,
+                ..PathRun::default()
+            },
+            PathRun {
+                touches: vec![written(2)],
+                from: 1,
+                ..PathRun::default()
+            },
+        ]]
     );
 }
 

@@ -23,6 +23,30 @@ impl<'a> HandOffResolver<'a> {
         Self { index, member }
     }
 
+    pub fn own(
+        &self,
+        self_type: &str,
+        callee: &Callee,
+        given: &[Option<Vec<String>>],
+    ) -> Option<ResolvedCallee> {
+        let (name, receiver_given) = match callee {
+            Callee::Path(segments) => (segments.last()?, true),
+            Callee::Method(name) => (name, false),
+        };
+        let function = self.index.assoc_named(self_type, name, self.member)?;
+        let mut resolved = Self::bound(
+            name.clone(),
+            &function.sig,
+            &function.block,
+            given,
+            receiver_given,
+        );
+        if !receiver_given {
+            resolved.scope.insert(String::from(SELF), Vec::new());
+        }
+        Some(resolved)
+    }
+
     pub fn resolve(
         &self,
         callee: &Callee,

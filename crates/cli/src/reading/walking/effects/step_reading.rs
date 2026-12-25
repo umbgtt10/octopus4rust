@@ -3,19 +3,17 @@
 // SPDX-License-Identifier: MIT
 
 use crate::reading::index::workspace_index::WorkspaceIndex;
-use crate::reading::types::access_reading::AccessReading;
 use crate::reading::walking::chains::argument::Argument;
-use crate::reading::walking::chains::arm_chains::ArmChains;
-use crate::reading::walking::chains::chain_kind::ChainKind;
+use crate::reading::walking::effects::arm_touching::ArmTouching;
 use crate::reading::walking::effects::body_frame::BodyFrame;
 use crate::reading::walking::effects::callee::Callee;
+use crate::reading::walking::effects::followed_run::FollowedRun;
 use crate::reading::walking::effects::hand_off::HandOff;
 use crate::reading::walking::effects::hand_off_reading::HandOffReading;
 use crate::reading::walking::effects::hand_off_resolver::HandOffResolver;
 use crate::reading::walking::effects::own_calls::OwnCalls;
-use crate::reading::walking::effects::path_run::PathRun;
+use crate::reading::walking::effects::resolved_callee::ResolvedCallee;
 use crate::reading::walking::effects::run_assembly::RunAssembly;
-use crate::reading::walking::effects::run_paths::RunPaths;
 use crate::reading::walking::effects::step_effect::StepEffect;
 use crate::reading::walking::effects::walked_method::WalkedMethod;
 use crate::reading::walking::steps::step::Step;
@@ -48,13 +46,13 @@ impl<'a> StepReading<'a> {
             Step::Call {
                 segments,
                 arguments,
-            } => match own.path(segments) {
-                Some(name) => StepEffect {
-                    calls: vec![name],
-                    ..StepEffect::default()
-                },
-                None => self.handed(&Callee::Path(segments.clone()), arguments, Vec::new()),
-            },
+            } => {
+                let callee = Callee::Path(segments.clone());
+                match own.path(segments) {
+                    Some(name) => self.own_call(name, &callee, arguments),
+                    None => self.handed(&callee, arguments, Vec::new()),
+                }
+            }
             Step::Method {
                 receiver,
                 method,
@@ -63,14 +61,13 @@ impl<'a> StepReading<'a> {
                 let chain = receiver.as_deref();
                 let callee = Callee::Method(method.clone());
                 match (
-                    chain.and_then(|chain| self.touched(chain, method)),
+                    chain.and_then(|chain| {
+                        ArmTouching::new(self.index, self.frame).touch(chain, method)
+                    }),
                     chain.and_then(|chain| own.method(chain, method)),
                 ) {
                     (Some(touch), _) => self.handed(&callee, arguments, vec![touch]),
-                    (None, Some(name)) => StepEffect {
-                        calls: vec![name],
-                        ..StepEffect::default()
-                    },
+                    (None, Some(name)) => self.own_call(name, &callee, arguments),
                     (None, None) => self.handed(&callee, arguments, Vec::new()),
                 }
             }
@@ -93,20 +90,14 @@ impl<'a> StepReading<'a> {
         assembly.finished(run.exited)
     }
 
-    fn followed(&self, callee: &Callee, arguments: &[Argument]) -> Option<WalkedMethod> {
-        let given: Vec<Option<Vec<String>>> = arguments
-            .iter()
-            .map(|argument| argument.chain.clone())
-            .collect();
-        let resolved = HandOffResolver::new(self.index, self.frame.member)
-            .resolve(callee, &given)
-            .filter(|_| self.depth < DEEPEST)?;
-        let frame = BodyFrame {
-            own: BTreeSet::new(),
-            ..self.frame.clone()
-        };
+    fn followed(
+        &self,
+        resolved: Option<ResolvedCallee>,
+        frame: &BodyFrame,
+    ) -> Option<WalkedMethod> {
+        let resolved = resolved.filter(|_| self.depth < DEEPEST)?;
         let run = StepWalker::new(resolved.scope).walk(&resolved.block);
-        Some(StepReading::new(self.index, &frame, self.depth + 1).read(&run))
+        Some(StepReading::new(self.index, frame, self.depth + 1).read(&run))
     }
 
     fn handed(
@@ -121,33 +112,32 @@ impl<'a> StepReading<'a> {
                 touches: vec![touch],
                 ..StepEffect::default()
             },
-            HandOff::Shared(arms) => match self.followed(callee, arguments) {
-                Some(walked) => StepEffect {
-                    followed: Some(
-                        RunPaths::new(&walked.run)
-                            .paths()
+            HandOff::Shared(arms) => {
+                let given: Vec<Option<Vec<String>>> = arguments
+                    .iter()
+                    .map(|argument| argument.chain.clone())
+                    .collect();
+                let resolved =
+                    HandOffResolver::new(self.index, self.frame.member).resolve(callee, &given);
+                let frame = BodyFrame {
+                    own: BTreeSet::new(),
+                    ..self.frame.clone()
+                };
+                match self.followed(resolved, &frame) {
+                    Some(walked) => FollowedRun::new(walked).effect(Vec::new()),
+                    None => StepEffect {
+                        touches: arms
                             .into_iter()
-                            .map(|path| PathRun {
-                                touches: path.touches,
-                                ..PathRun::default()
+                            .map(|arm| ArmTouch {
+                                arm,
+                                access: Access::Write,
                             })
                             .collect(),
-                    ),
-                    unresolved: walked.unresolved,
-                    ..StepEffect::default()
-                },
-                None => StepEffect {
-                    touches: arms
-                        .into_iter()
-                        .map(|arm| ArmTouch {
-                            arm,
-                            access: Access::Write,
-                        })
-                        .collect(),
-                    unresolved: vec![callee.name()],
-                    ..StepEffect::default()
-                },
-            },
+                        unresolved: vec![callee.name()],
+                        ..StepEffect::default()
+                    },
+                }
+            }
         };
         StepEffect {
             touches: touched.into_iter().chain(handed.touches).collect(),
@@ -155,14 +145,22 @@ impl<'a> StepReading<'a> {
         }
     }
 
-    fn touched(&self, chain: &[String], method: &str) -> Option<ArmTouch> {
-        match ArmChains::new(&self.frame.arms).kind(chain) {
-            ChainKind::Arm(arm) => Some(ArmTouch {
-                arm,
-                access: AccessReading::new(self.index, self.frame.member)
-                    .access(&self.frame.arms[arm].contract, method),
-            }),
-            _ => None,
+    fn own_call(&self, name: String, callee: &Callee, arguments: &[Argument]) -> StepEffect {
+        let given: Vec<Option<Vec<String>>> = arguments
+            .iter()
+            .map(|argument| argument.chain.clone())
+            .collect();
+        let resolved = HandOffResolver::new(self.index, self.frame.member).own(
+            &self.frame.self_type,
+            callee,
+            &given,
+        );
+        match self.followed(resolved, self.frame) {
+            Some(walked) => FollowedRun::new(walked).effect(vec![name]),
+            None => StepEffect {
+                calls: vec![name],
+                ..StepEffect::default()
+            },
         }
     }
 }

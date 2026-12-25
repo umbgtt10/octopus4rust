@@ -16,12 +16,21 @@ pub struct RunAssembly {
 impl RunAssembly {
     pub fn added(&mut self, effect: StepEffect) {
         self.run.touches.extend(effect.touches);
-        let from = self.run.touches.len();
-        self.run.branches.extend(effect.followed.map(|runs| {
-            runs.into_iter()
-                .map(|run| PathRun { from, ..run })
-                .collect()
-        }));
+        match effect.followed {
+            Some(runs) if runs.len() == 1 => {
+                self.run
+                    .touches
+                    .extend(runs.into_iter().flat_map(|run| run.touches));
+            }
+            followed => {
+                let from = self.run.touches.len();
+                self.run.branches.extend(followed.map(|runs| {
+                    runs.into_iter()
+                        .map(|run| PathRun { from, ..run })
+                        .collect()
+                }));
+            }
+        }
         self.called(effect.calls);
         self.unresolved.extend(effect.unresolved);
     }

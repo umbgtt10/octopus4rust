@@ -13,6 +13,7 @@ members = [
     "hand-offs",
     "interior-reader",
     "record-of-arms",
+    "split-crossing",
 ]
 
 [workspace.package]

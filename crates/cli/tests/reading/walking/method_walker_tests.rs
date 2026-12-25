@@ -62,6 +62,13 @@ impl Hub {
     pub fn awaiting(&mut self, flag: bool) { if flag { let later = async { return self.log.put(1); }; } self.parts.clock.tick(); }
     pub fn matching_value(&mut self) { if let Some(value) = Some(1) { self.log.put(value); } }
     pub fn guarded(&mut self, value: u32) { match value { 0 if self.log.get() == 0 => self.parts.store.put(1), _ => {} } }
+    pub fn splitting(&mut self) { self.put_store(); self.put_log(); }
+    pub fn dispatching(&mut self, value: u32) { match value { 0 => self.put_store(), _ => self.put_log() } }
+    pub fn recursing(&mut self) { self.log.put(1); self.recursing(); }
+    pub fn handing_own(&mut self) { Self::settle_own(&mut self.parts); }
+    fn put_store(&mut self) { self.parts.store.put(1); }
+    fn put_log(&mut self) { self.log.put(2); }
+    fn settle_own(parts: &mut Parts) { parts.clock.tick(); }
 }
 impl Other { fn absorb(&mut self, parts: &mut Parts) { parts.store.put(1); } }
 "#;
@@ -156,6 +163,15 @@ fn walk_of_a_closure_touches_its_arms_on_the_same_path() {
 
     // Assert
     assert_eq!(paths, vec![path(&[(2, W)])]);
+}
+
+#[test]
+fn walk_of_a_dispatch_to_own_methods_gives_each_case_a_path_of_its_own() {
+    // Arrange & Act
+    let paths = paths_of("dispatching");
+
+    // Assert
+    assert_eq!(paths, vec![path(&[(0, W)]), path(&[(2, W)])]);
 }
 
 #[test]
@@ -260,6 +276,15 @@ fn walk_of_a_record_handed_to_a_method_of_the_crate_credits_what_it_touches() {
 }
 
 #[test]
+fn walk_of_a_record_handed_to_an_own_function_follows_it() {
+    // Arrange & Act
+    let paths = paths_of("handing_own");
+
+    // Assert
+    assert_eq!(paths, vec![path(&[(1, W)])]);
+}
+
+#[test]
 fn walk_of_a_record_handed_to_an_unknown_method_writes_its_arms_and_names_it() {
     // Arrange & Act
     let walked = walked("merging");
@@ -354,7 +379,17 @@ fn walk_of_an_if_without_else_keeps_the_path_skipping_it() {
 }
 
 #[test]
-fn walk_of_calls_to_the_body_s_own_methods_names_them() {
+fn walk_of_an_own_method_calling_itself_ends_at_the_deepest_hand_off() {
+    // Arrange & Act
+    let walked = walked("recursing");
+
+    // Assert
+    assert_eq!(walked.calls, vec![String::from("recursing")]);
+    assert_eq!(RunPaths::new(&walked.run).paths(), vec![path(&[(2, W); 5])]);
+}
+
+#[test]
+fn walk_of_calls_to_the_body_s_own_methods_names_them_and_takes_their_paths() {
     // Arrange & Act
     let walked = walked("calling");
 
@@ -363,7 +398,10 @@ fn walk_of_calls_to_the_body_s_own_methods_names_them() {
         walked.calls,
         vec![String::from("crossing"), String::from("helper")]
     );
-    assert_eq!(RunPaths::new(&walked.run).paths(), vec![path(&[])]);
+    assert_eq!(
+        RunPaths::new(&walked.run).paths(),
+        vec![path(&[(0, W), (2, W)])]
+    );
 }
 
 #[test]
@@ -388,6 +426,15 @@ fn walk_of_one_own_method_called_twice_names_it_once() {
 fn walk_of_two_calls_on_arms_in_a_row_gives_one_path_writing_both() {
     // Arrange & Act
     let paths = paths_of("crossing");
+
+    // Assert
+    assert_eq!(paths, vec![path(&[(0, W), (2, W)])]);
+}
+
+#[test]
+fn walk_of_writes_split_across_own_methods_gives_one_path_writing_both() {
+    // Arrange & Act
+    let paths = paths_of("splitting");
 
     // Assert
     assert_eq!(paths, vec![path(&[(0, W), (2, W)])]);

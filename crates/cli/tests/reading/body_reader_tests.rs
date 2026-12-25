@@ -101,7 +101,7 @@ fn bodies_of_a_crate_give_each_its_place_arms_and_methods() {
     };
     let show = Method {
         calls: vec![String::from("total")],
-        ..method("show", 10, true, Receiver::Borrowed)
+        ..touching(method("show", 10, true, Receiver::Borrowed), Access::Read)
     };
     assert_eq!(
         ledger,

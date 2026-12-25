@@ -14,6 +14,7 @@ fn settle(parts: &mut Parts, count: u32) { parts.store.put(count); }
 fn tally(_: u32, parts: &mut Parts) {}
 impl Rules { fn apply(parts: &mut Parts) {} fn judge(&self, parts: &mut Parts) {} }
 impl Engine { fn drive(&mut self, parts: &mut Parts) {} }
+impl Hub { fn helper(&mut self, parts: &mut Parts) {} fn assemble(parts: &mut Parts) {} }
 ";
 
 fn index() -> WorkspaceIndex {
@@ -33,6 +34,66 @@ fn scope(bound: &[(&str, &[&str])]) -> BTreeMap<String, Vec<String>> {
         .iter()
         .map(|(name, chain)| (String::from(*name), names(chain)))
         .collect()
+}
+
+#[test]
+fn own_of_a_body_s_function_called_by_path_binds_each_parameter_to_the_chain_given() {
+    // Arrange
+    let index = index();
+    let given = vec![Some(names(&["parts"]))];
+
+    // Act
+    let resolved = HandOffResolver::new(&index, 0)
+        .own("Hub", &Callee::Path(names(&["Self", "assemble"])), &given)
+        .expect("the function is the body's");
+
+    // Assert
+    assert_eq!(resolved.name, "assemble");
+    assert_eq!(resolved.scope, scope(&[("parts", &["parts"])]));
+}
+
+#[test]
+fn own_of_a_body_s_method_binds_its_parameters_and_keeps_self() {
+    // Arrange
+    let index = index();
+    let given = vec![Some(names(&["parts"]))];
+
+    // Act
+    let resolved = HandOffResolver::new(&index, 0)
+        .own("Hub", &Callee::Method(String::from("helper")), &given)
+        .expect("the method is the body's");
+
+    // Assert
+    assert_eq!(resolved.name, "helper");
+    assert_eq!(
+        resolved.scope,
+        scope(&[("parts", &["parts"]), ("self", &[])])
+    );
+}
+
+#[test]
+fn own_of_a_name_the_body_lacks_is_none() {
+    // Arrange
+    let index = index();
+
+    // Act
+    let resolved =
+        HandOffResolver::new(&index, 0).own("Hub", &Callee::Method(String::from("drive")), &[]);
+
+    // Assert
+    assert!(resolved.is_none());
+}
+
+#[test]
+fn own_of_an_empty_path_is_none() {
+    // Arrange
+    let index = index();
+
+    // Act
+    let resolved = HandOffResolver::new(&index, 0).own("Hub", &Callee::Path(Vec::new()), &[]);
+
+    // Assert
+    assert!(resolved.is_none());
 }
 
 #[test]

@@ -23,6 +23,7 @@ pub trait Store { fn put(&mut self, value: u32); }
 pub trait Clock { fn tick(&mut self); }
 pub struct Parts { pub store: Box<dyn Store>, pub clock: Box<dyn Clock> }
 fn settle(parts: &mut Parts) { parts.store.put(1); parts.clock.tick(); }
+impl Hub { fn note(&mut self) { self.log.put(1); } }
 ";
 
 fn frame() -> BodyFrame {
@@ -38,7 +39,7 @@ fn frame() -> BodyFrame {
             contract: String::from(*contract),
         })
         .collect(),
-        own: BTreeSet::from([String::from("helper")]),
+        own: BTreeSet::from([String::from("helper"), String::from("note")]),
         member: 0,
         self_type: String::from("Hub"),
     }
@@ -79,6 +80,25 @@ fn written(arm: usize) -> ArmTouch {
 }
 
 #[test]
+fn effect_of_a_call_to_an_own_method_at_the_deepest_names_it_only() {
+    // Arrange
+    let index = index();
+    let frame = frame();
+
+    // Act
+    let effect = StepReading::new(&index, &frame, 4).effect(&method(&[], "note", Vec::new()));
+
+    // Assert
+    assert_eq!(
+        effect,
+        StepEffect {
+            calls: vec![String::from("note")],
+            ..StepEffect::default()
+        }
+    );
+}
+
+#[test]
 fn effect_of_a_call_to_an_own_method_names_it() {
     // Arrange
     let index = index();
@@ -99,6 +119,29 @@ fn effect_of_a_call_to_an_own_method_names_it() {
     };
     assert_eq!(by_method, named);
     assert_eq!(by_path, named);
+}
+
+#[test]
+fn effect_of_a_call_to_an_own_method_of_the_crate_follows_its_paths() {
+    // Arrange
+    let index = index();
+    let frame = frame();
+
+    // Act
+    let effect = StepReading::new(&index, &frame, 0).effect(&method(&[], "note", Vec::new()));
+
+    // Assert
+    assert_eq!(
+        effect,
+        StepEffect {
+            followed: Some(vec![PathRun {
+                touches: vec![written(2)],
+                ..PathRun::default()
+            }]),
+            calls: vec![String::from("note")],
+            ..StepEffect::default()
+        }
+    );
 }
 
 #[test]
