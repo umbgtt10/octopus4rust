@@ -22,12 +22,15 @@ impl Engine { pub fn run(&mut self) {} pub fn seen(&self) -> u32 { 0 } }
 ";
 
 fn access(contract: &str, method: &str) -> Access {
-    let index = WorkspaceIndex::new(&[ParsedSource {
+    AccessReading::new(&index(), 0).access(contract, method)
+}
+
+fn index() -> WorkspaceIndex {
+    WorkspaceIndex::new(&[ParsedSource {
         path: String::from("src/lib.rs"),
         member: 0,
         syntax: parse_file(SOURCE).expect("the case parses"),
-    }]);
-    AccessReading::new(&index, 0).access(contract, method)
+    }])
 }
 
 #[test]
@@ -73,6 +76,26 @@ fn access_of_a_supertrait_s_method_follows_its_receiver() {
 
     // Assert
     assert_eq!(access, Access::Read);
+}
+
+#[test]
+fn access_of_a_trait_taken_as_written_or_read_is_that_access_whatever_its_receivers() {
+    // Arrange
+    let index = index().with_taken(
+        &[String::from("Reader")],
+        &[String::from("Store"), String::from("Clock")],
+    );
+    let reading = AccessReading::new(&index, 0);
+
+    // Act
+    let accesses = [
+        reading.access("Reader", "peek"),
+        reading.access("Store", "put"),
+        reading.access("Clock", "tick"),
+    ];
+
+    // Assert
+    assert_eq!(accesses, [Access::Write, Access::Read, Access::Read]);
 }
 
 #[test]

@@ -27,7 +27,7 @@ fn run_over_the_fixture_prints_its_bodies() {
     let outcome = cli.run();
 
     // Assert
-    assert_eq!(outcome.code, 0);
+    assert_eq!(outcome.code, 2);
     assert!(outcome.text.contains("Ledger"));
 }
 

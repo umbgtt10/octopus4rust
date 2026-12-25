@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "bodies": [
+    {
+      "file": "recorded-risen/src/lib.rs",
+      "name": "Hub",
+      "crossings": 1,
+      "knot": 1
+    }
+  ]
+}

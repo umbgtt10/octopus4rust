@@ -2,6 +2,7 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use octopus4rust::measures::body_measure::BodyMeasure;
 use octopus4rust::model::access::Access;
 use octopus4rust::model::arm::Arm;
 use octopus4rust::model::arm_touch::ArmTouch;
@@ -9,7 +10,10 @@ use octopus4rust::model::body::Body;
 use octopus4rust::model::method::Method;
 use octopus4rust::model::method_path::MethodPath;
 use octopus4rust::model::receiver::Receiver;
-use octopus4rust_cli::report::text_report::TextReport;
+use octopus4rust::verdict::figure::Figure;
+use octopus4rust::verdict::refusal::Refusal;
+use octopus4rust_cli::check::report::ranked_body::RankedBody;
+use octopus4rust_cli::check::report::text_report::TextReport;
 
 fn ledger() -> Body {
     Body {
@@ -51,28 +55,74 @@ fn ledger() -> Body {
     }
 }
 
+fn ranked(body: &Body, root: bool, refusals: Vec<Refusal>) -> RankedBody<'_> {
+    RankedBody {
+        body,
+        figures: BodyMeasure::new(body).figures(),
+        root,
+        unresolved: vec![String::from("settle")],
+        refusals,
+    }
+}
+
 #[test]
 fn text_of_a_composition_root_says_so() {
     // Arrange
-    let bodies = vec![Body {
+    let body = Body {
         builder: true,
         ..ledger()
-    }];
+    };
 
     // Act
-    let text = TextReport::new(&bodies).text();
+    let text = TextReport::new(&[ranked(&body, true, Vec::new())]).text();
 
     // Assert
     assert!(text.starts_with("one/src/lib.rs:4  Ledger  composition root\n"));
 }
 
 #[test]
-fn text_of_bodies_gives_each_body_s_figures_and_the_total_knot() {
+fn text_of_a_refused_body_names_each_refusal_and_counts_the_bodies_refused() {
     // Arrange
-    let bodies = vec![ledger()];
+    let body = ledger();
+    let refusals = vec![
+        Refusal::Reached {
+            figure: Figure::Crossings,
+            value: 1,
+            threshold: 1,
+        },
+        Refusal::Risen {
+            figure: Figure::Knot,
+            value: 1,
+            recorded: 0,
+        },
+    ];
 
     // Act
-    let text = TextReport::new(&bodies).text();
+    let text = TextReport::new(&[ranked(&body, false, refusals)]).text();
+
+    // Assert
+    assert_eq!(
+        text,
+        "one/src/lib.rs:4  Ledger\n\
+         \x20 arms      2\n\
+         \x20 crossings 1\n\
+         \x20 knot      1\n\
+         \x20 methods   1 (1 public, 0 exposed steps)   pairs 1   reach 2\n\
+         \x20 joins 0   pass-throughs 0   routes 0\n\
+         \x20 unresolved hand-offs  settle\n\
+         \x20 refused   crossings 1 reaches the threshold 1\n\
+         \x20 refused   knot 1 rose from the recorded 0\n\
+         octopus4rust: 1 body read, knot 1, 1 refused\n"
+    );
+}
+
+#[test]
+fn text_of_bodies_gives_each_body_s_figures_and_the_total_knot() {
+    // Arrange
+    let body = ledger();
+
+    // Act
+    let text = TextReport::new(&[ranked(&body, false, Vec::new())]).text();
 
     // Assert
     assert_eq!(

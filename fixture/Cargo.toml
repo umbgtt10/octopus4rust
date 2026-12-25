@@ -5,6 +5,7 @@
 resolver = "2"
 members = [
     "aliased-record",
+    "at-threshold",
     "builder-root",
     "clean-body",
     "crossing-path",
@@ -13,6 +14,7 @@ members = [
     "hand-offs",
     "interior-reader",
     "record-of-arms",
+    "recorded-risen",
     "split-crossing",
 ]
 

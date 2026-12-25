@@ -8,8 +8,9 @@ use serde_json::json;
 use std::path::Path;
 use validation::fixture::Fixture;
 
-const CASES: [&str; 10] = [
+const CASES: [&str; 12] = [
     "aliased-record",
+    "at-threshold",
     "builder-root",
     "clean-body",
     "crossing-path",
@@ -18,6 +19,7 @@ const CASES: [&str; 10] = [
     "hand-offs",
     "interior-reader",
     "record-of-arms",
+    "recorded-risen",
     "split-crossing",
 ];
 
@@ -52,7 +54,7 @@ fn fixture() -> Fixture {
 
 fn report() -> Value {
     let output = fixture().run(&["--json"]).expect("cargo runs");
-    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.status.code(), Some(2));
     from_slice(&output.stdout).expect("the report is JSON")
 }
 
@@ -73,6 +75,18 @@ fn metadata_of_the_fixture_lists_every_case_member() {
         .collect();
     names.sort_unstable();
     assert_eq!(names, CASES);
+}
+
+#[test]
+fn run_over_a_body_at_its_threshold_refuses_it() {
+    // Arrange & Act
+    let ledger = body(&report(), "at-threshold", "Ledger");
+
+    // Assert
+    assert_eq!(
+        ledger["refused"],
+        json!([{ "figure": "crossings", "value": 6, "threshold": 6 }])
+    );
 }
 
 #[test]
@@ -155,6 +169,21 @@ fn run_over_a_record_of_arms_counts_its_arms_and_a_join() {
 }
 
 #[test]
+fn run_over_a_recorded_body_whose_figures_rose_refuses_it() {
+    // Arrange & Act
+    let hub = body(&report(), "recorded-risen", "Hub");
+
+    // Assert
+    assert_eq!(
+        hub["refused"],
+        json!([
+            { "figure": "crossings", "value": 2, "recorded": 1 },
+            { "figure": "knot", "value": 2, "recorded": 1 }
+        ])
+    );
+}
+
+#[test]
 fn run_over_an_aliased_and_a_destructured_record_finds_both_crossings() {
     // Arrange & Act
     let hub = body(&report(), "aliased-record", "Hub");
@@ -186,6 +215,21 @@ fn run_over_hand_offs_follows_one_and_names_the_other_unresolved() {
 }
 
 #[test]
+fn run_over_the_fixture_as_text_names_the_bodies_refused_and_fails() {
+    // Arrange
+    let fixture = fixture();
+
+    // Act
+    let output = fixture.run(&[]).expect("cargo runs");
+
+    // Assert
+    assert_eq!(output.status.code(), Some(2));
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("  refused   crossings 6 reaches the threshold 6\n"));
+    assert!(text.ends_with(", 2 refused\n"));
+}
+
+#[test]
 fn run_over_the_fixture_reads_every_body_and_no_record() {
     // Arrange & Act
     let report = report();
@@ -208,6 +252,7 @@ fn run_over_the_fixture_reads_every_body_and_no_record() {
         names,
         vec![
             "aliased-record/src/lib.rs Hub",
+            "at-threshold/src/lib.rs Ledger",
             "builder-root/src/lib.rs Ledger",
             "builder-root/src/lib.rs LedgerBuilder",
             "clean-body/src/lib.rs Ledger",
@@ -217,6 +262,7 @@ fn run_over_the_fixture_reads_every_body_and_no_record() {
             "hand-offs/src/lib.rs Hub",
             "interior-reader/src/lib.rs Ledger",
             "record-of-arms/src/lib.rs Hub",
+            "recorded-risen/src/lib.rs Hub",
             "split-crossing/src/lib.rs Ledger",
         ]
     );

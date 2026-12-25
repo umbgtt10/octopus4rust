@@ -20,6 +20,9 @@ impl<'a> AccessReading<'a> {
     }
 
     pub fn access(&self, contract: &str, method: &str) -> Access {
+        if let Some(taken) = self.index.taken(contract) {
+            return taken;
+        }
         if self.index.trait_named(contract).is_some() {
             return match self.declared(contract, method, &BTreeSet::new()) {
                 Some(receiver) => self.by_receiver(receiver, contract),

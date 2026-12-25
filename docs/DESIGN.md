@@ -352,8 +352,26 @@ max_subfolders = 5      # subfolders a proposal may leave in one folder
 exclude = []
 ```
 
-`octopus4rust-baseline.json` holds each recorded body's path, name and figures, written by `--write-baseline`. The
-report is text, or JSON with `--json`; both name every body refused, every figure risen and every proposal.
+A threshold set to `false` is switched off: that figure refuses nothing. Any other value is a whole number from 1; an
+unknown table or key is refused, and the tool exits 1 saying which. A trait named in both `written` and `read` is taken
+as read. `[scope] exclude` leaves out every source file whose path from the workspace's root starts with one of its
+entries, `"deployments/"` or `"crates/cli/src/generated.rs"`. Both files are read beside the manifest the run was given;
+either may be absent, and every key takes its default.
+
+`octopus4rust-baseline.json` holds each recorded body's path, name and figures, written by `--write-baseline`, which
+records every body the thresholds would refuse with no baseline and exits 0:
+
+```json
+{
+  "version": 1,
+  "bodies": [{ "file": "crates/node/src/hub.rs", "name": "Hub", "crossings": 9, "knot": 14 }]
+}
+```
+
+The report is text, or JSON with `--json`; both name every body refused, every figure risen and every proposal. The text
+gives a body's refusals beneath its figures, `refused   crossings 7 reaches the threshold 6` or `refused   knot 12 rose
+from the recorded 10`, and its last line counts the bodies refused; the JSON gives each body a `refused` list and the
+report a `refused` count.
 
 ## 14. Architecture
 
@@ -361,10 +379,10 @@ The family's shape: a technology-free core and a shell.
 
 - **`octopus4rust-core`** (library `octopus4rust`), `no_std`, no dependencies, `#![forbid(unsafe_code)]`: the model --
   bodies, arms, methods, paths, calls -- the figures, the verdict, the proposals and their after-figures, the what-if's
-  edits, the baseline and its comparison, the report's model. Plain data in, verdicts out.
+  edits, the baseline and its comparison. Plain data in, verdicts out.
 - **`cargo-octopus4rust`** (library `octopus4rust_cli`), the shell: the command line, `check` and `what-if`; the members
-  from `cargo metadata`; the syn reader; configuration (TOML), baseline (JSON), the text and JSON reports; its gates
-  through serge4rust.
+  from `cargo metadata`; the syn reader; configuration (TOML), baseline (JSON); the ranking of the bodies judged, and the
+  text and JSON reports drawn from it; its gates through serge4rust.
 - **`validation/`** runs the built subcommand over `fixture/`, a workspace of its own with one case each: a clean body; a
   crossing path; a dispatch, which is a route; a record of arms; an aliased and a destructured record; a hand-off
   followed and one unresolved; a reader with interior mutability; a composition root; an exposed step; a body refused at

@@ -59,6 +59,7 @@ fn invocation_of_no_words_checks_the_manifest_here_as_text() {
         Ok(Invocation {
             manifest: PathBuf::from("Cargo.toml"),
             json: false,
+            write_baseline: false,
         })
     );
 }
@@ -83,6 +84,26 @@ fn invocation_of_the_subcommand_check_json_and_a_manifest_takes_them_all() {
         Ok(Invocation {
             manifest: PathBuf::from("w/Cargo.toml"),
             json: true,
+            write_baseline: false,
+        })
+    );
+}
+
+#[test]
+fn invocation_of_write_baseline_asks_for_the_baseline_written() {
+    // Arrange
+    let arguments = Arguments::new(words(&["octopus4rust", "--write-baseline"]));
+
+    // Act
+    let invocation = arguments.invocation();
+
+    // Assert
+    assert_eq!(
+        invocation,
+        Ok(Invocation {
+            manifest: PathBuf::from("Cargo.toml"),
+            json: false,
+            write_baseline: true,
         })
     );
 }

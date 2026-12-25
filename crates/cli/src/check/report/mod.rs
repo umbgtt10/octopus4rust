@@ -2,6 +2,8 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
-mod body_ranking_tests;
-mod json_report_tests;
-mod text_report_tests;
+pub mod body_ranking;
+pub mod json_report;
+pub mod ranked_body;
+pub mod refusal_report;
+pub mod text_report;

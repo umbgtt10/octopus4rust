@@ -2,28 +2,35 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
-use crate::report::body_ranking::BodyRanking;
-use crate::report::ranked_body::RankedBody;
-use octopus4rust::model::body::Body;
+use crate::check::report::ranked_body::RankedBody;
+use crate::check::report::refusal_report::RefusalReport;
 
 pub struct TextReport<'a> {
-    bodies: &'a [Body],
+    ranked: &'a [RankedBody<'a>],
 }
 
 impl<'a> TextReport<'a> {
-    pub fn new(bodies: &'a [Body]) -> Self {
-        Self { bodies }
+    pub fn new(ranked: &'a [RankedBody<'a>]) -> Self {
+        Self { ranked }
     }
 
     pub fn text(&self) -> String {
-        let ranked = BodyRanking::new(self.bodies).ranked();
+        let ranked = self.ranked;
         let knot: usize = ranked.iter().map(|each| each.figures.knot).sum();
         let read = match ranked.len() {
             1 => String::from("1 body read"),
             count => format!("{count} bodies read"),
         };
         let bodies: String = ranked.iter().map(Self::body_text).collect();
-        format!("{bodies}octopus4rust: {read}, knot {knot}\n")
+        let refused = match ranked
+            .iter()
+            .filter(|each| !each.refusals.is_empty())
+            .count()
+        {
+            0 => String::new(),
+            count => format!(", {count} refused"),
+        };
+        format!("{bodies}octopus4rust: {read}, knot {knot}{refused}\n")
     }
 
     fn body_text(ranked: &RankedBody) -> String {
@@ -37,8 +44,13 @@ impl<'a> TextReport<'a> {
             true => String::new(),
             false => format!("  unresolved hand-offs  {}\n", ranked.unresolved.join(", ")),
         };
+        let refusals: String = ranked
+            .refusals
+            .iter()
+            .map(|refusal| format!("  refused   {}\n", RefusalReport::new(*refusal).line()))
+            .collect();
         format!(
-            "{}:{}  {}{root}\n  arms      {}\n  crossings {}\n  knot      {}\n  methods   {} ({} public, {} exposed steps)   pairs {}   reach {}\n  joins {}   pass-throughs {}   routes {}\n{unresolved}",
+            "{}:{}  {}{root}\n  arms      {}\n  crossings {}\n  knot      {}\n  methods   {} ({} public, {} exposed steps)   pairs {}   reach {}\n  joins {}   pass-throughs {}   routes {}\n{unresolved}{refusals}",
             ranked.body.file,
             ranked.body.line,
             ranked.body.name,

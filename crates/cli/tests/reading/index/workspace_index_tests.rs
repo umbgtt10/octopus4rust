@@ -2,6 +2,7 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use octopus4rust::model::access::Access;
 use octopus4rust_cli::reading::index::workspace_index::WorkspaceIndex;
 use octopus4rust_cli::reading::sources::parsed_source::ParsedSource;
 use syn::parse_file;
@@ -231,6 +232,23 @@ fn structs_list_every_struct_read() {
 
     // Assert
     assert_eq!(names, vec!["A", "B"]);
+}
+
+#[test]
+fn taken_of_a_trait_listed_written_or_read_is_that_access() {
+    // Arrange
+    let index = index("pub trait Clock { fn now(&self) -> u32; }")
+        .with_taken(&[String::from("Clock")], &[String::from("Store")]);
+
+    // Act
+    let taken = [
+        index.taken("Clock"),
+        index.taken("Store"),
+        index.taken("Other"),
+    ];
+
+    // Assert
+    assert_eq!(taken, [Some(Access::Write), Some(Access::Read), None]);
 }
 
 #[test]

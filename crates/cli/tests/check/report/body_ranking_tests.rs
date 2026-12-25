@@ -9,7 +9,21 @@ use octopus4rust::model::body::Body;
 use octopus4rust::model::method::Method;
 use octopus4rust::model::method_path::MethodPath;
 use octopus4rust::model::receiver::Receiver;
-use octopus4rust_cli::report::body_ranking::BodyRanking;
+use octopus4rust::verdict::baseline::Baseline;
+use octopus4rust::verdict::figure::Figure;
+use octopus4rust::verdict::judge::Judge;
+use octopus4rust::verdict::refusal::Refusal;
+use octopus4rust::verdict::thresholds::Thresholds;
+use octopus4rust_cli::check::report::body_ranking::BodyRanking;
+
+const OFF: Thresholds = Thresholds {
+    crossings: None,
+    knot: None,
+};
+const ONE_CROSSING: Thresholds = Thresholds {
+    crossings: Some(1),
+    knot: None,
+};
 
 fn body(name: &str, file: &str, line: usize, methods: Vec<Method>) -> Body {
     Body {
@@ -49,6 +63,33 @@ fn method(name: &str, writes: &[usize], unresolved: &[&str], receiver: Receiver)
 }
 
 #[test]
+fn ranked_bodies_carry_the_refusals_the_judge_gives() {
+    // Arrange
+    let bodies = vec![body(
+        "Hub",
+        "a.rs",
+        1,
+        vec![method("step", &[0, 1], &[], Receiver::Mutable)],
+    )];
+    let baseline = Baseline::default();
+
+    // Act
+    let ranked = BodyRanking::new(&bodies, &Judge::new(ONE_CROSSING, &baseline), &[])
+        .ranked()
+        .remove(0);
+
+    // Assert
+    assert_eq!(
+        ranked.refusals,
+        vec![Refusal::Reached {
+            figure: Figure::Crossings,
+            value: 1,
+            threshold: 1
+        }]
+    );
+}
+
+#[test]
 fn ranked_bodies_carry_their_figures_whether_they_are_roots_and_their_unresolved_hand_offs() {
     // Arrange
     let bodies = vec![body(
@@ -62,7 +103,10 @@ fn ranked_bodies_carry_their_figures_whether_they_are_roots_and_their_unresolved
     )];
 
     // Act
-    let ranked = BodyRanking::new(&bodies).ranked().remove(0);
+    let baseline = Baseline::default();
+    let ranked = BodyRanking::new(&bodies, &Judge::new(OFF, &baseline), &[])
+        .ranked()
+        .remove(0);
 
     // Assert
     assert_eq!((ranked.figures.knot, ranked.figures.crossings), (1, 1));
@@ -104,7 +148,8 @@ fn ranked_bodies_come_by_knot_then_crossings_then_place() {
     ];
 
     // Act
-    let names: Vec<String> = BodyRanking::new(&bodies)
+    let baseline = Baseline::default();
+    let names: Vec<String> = BodyRanking::new(&bodies, &Judge::new(OFF, &baseline), &[])
         .ranked()
         .iter()
         .map(|ranked| ranked.body.name.clone())
@@ -112,4 +157,25 @@ fn ranked_bodies_come_by_knot_then_crossings_then_place() {
 
     // Assert
     assert_eq!(names, vec!["Top", "First", "Second", "Low"]);
+}
+
+#[test]
+fn ranked_bodies_named_as_composition_roots_are_roots_spared_their_crossings() {
+    // Arrange
+    let bodies = vec![body(
+        "Hub",
+        "a.rs",
+        1,
+        vec![method("step", &[0, 1], &[], Receiver::Mutable)],
+    )];
+    let baseline = Baseline::default();
+    let roots = [String::from("Hub")];
+
+    // Act
+    let ranked = BodyRanking::new(&bodies, &Judge::new(ONE_CROSSING, &baseline), &roots)
+        .ranked()
+        .remove(0);
+
+    // Assert
+    assert_eq!((ranked.root, ranked.refusals), (true, Vec::new()));
 }

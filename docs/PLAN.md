@@ -1,6 +1,6 @@
 # octopus4rust -- plan
 
-- **Status:** Slices 0, 1 and 2 built (branches `slice-0`, `slice-1`, `slice-2`); slice 3 next.
+- **Status:** Slices 0 to 3 built (branches `slice-0` to `slice-3`); slice 4 next.
 - **Date:** 2026-12-25
 - **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O11 settled by the owner on 2026-12-25.
 
@@ -111,6 +111,15 @@ Tests include `judge_of_a_body_at_exactly_its_threshold_refuses_it`,
 `judge_of_a_body_one_below_its_threshold_passes_it`, `judge_of_a_composition_root_ignores_its_crossings`,
 `judge_of_a_recorded_body_with_a_risen_figure_refuses_it`, `judge_of_a_recorded_body_with_a_fallen_figure_passes_it`,
 and the fixture's run exiting 2 with each refusal named.
+
+As built: the core's `verdict/` holds `Thresholds`, `Figure`, `Refusal` (reached, or risen), `RecordedBody`, `Baseline`,
+`Judge`, and `Recording`, which picks the bodies `--write-baseline` records. The shell reads the configuration
+(`settings/`, through a `SettingsStore`) and the baseline (`baseline/`) beside the manifest; the reader takes the
+configuration's scope, leaving its excluded files out and taking its `[arms]` traits as written or read; `BodyRanking`
+judges each body, a body named in `composition_roots` counting as a root, and both reports draw on its ranking. The
+fixture gained `at-threshold`, refused at exactly 6 crossings, and `recorded-risen`, recorded in
+`fixture/octopus4rust-baseline.json` below its figures, so a run over the fixture exits 2 and the shell's own runs over it
+expect 2. `[placement]` is read and kept for slice 4.
 
 ## Slice 4 -- the proposals
 

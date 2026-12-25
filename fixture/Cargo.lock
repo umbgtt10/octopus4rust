@@ -7,6 +7,10 @@ name = "aliased-record"
 version = "0.0.0"
 
 [[package]]
+name = "at-threshold"
+version = "0.0.0"
+
+[[package]]
 name = "builder-root"
 version = "0.0.0"
 
@@ -36,6 +40,10 @@ version = "0.0.0"
 
 [[package]]
 name = "record-of-arms"
+version = "0.0.0"
+
+[[package]]
+name = "recorded-risen"
 version = "0.0.0"
 
 [[package]]
