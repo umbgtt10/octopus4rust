@@ -8,6 +8,7 @@ use octopus4rust_cli::command::mode::Mode;
 use octopus4rust_cli::failures::run_failure::RunFailure;
 use octopus4rust_cli::workspace::metadata_source::MetadataSource;
 use octopus4rust_cli::workspace::settings_store::SettingsStore;
+use octopus4rust_cli::workspace::shown_path::ShownPath;
 use octopus4rust_cli::workspace::source_tree::SourceTree;
 use octopus4rust_cli::workspace::workspace_reader::WorkspaceReader;
 use serde_json::Value;
@@ -84,7 +85,7 @@ impl SettingsStore for MemorySettings {
         self.seen.borrow_mut().asked.push(file.to_path_buf());
         match self.refuses(file) {
             true => Err(RunFailure::Unreadable {
-                path: file.display().to_string(),
+                path: ShownPath::new(file).text(),
                 reason: String::from("denied"),
             }),
             false => Ok(self.files.get(file).cloned()),
@@ -94,7 +95,7 @@ impl SettingsStore for MemorySettings {
     fn write(&self, file: &Path, text: &str) -> Result<(), RunFailure> {
         if self.refuses(file) {
             return Err(RunFailure::Unwritable {
-                path: file.display().to_string(),
+                path: ShownPath::new(file).text(),
                 reason: String::from("denied"),
             });
         }
