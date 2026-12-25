@@ -8,4 +8,5 @@ use std::path::PathBuf;
 pub struct Invocation {
     pub manifest: PathBuf,
     pub json: bool,
+    pub write_baseline: bool,
 }

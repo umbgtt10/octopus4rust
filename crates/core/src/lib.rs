@@ -9,3 +9,4 @@ extern crate alloc;
 
 pub mod measures;
 pub mod model;
+pub mod verdict;

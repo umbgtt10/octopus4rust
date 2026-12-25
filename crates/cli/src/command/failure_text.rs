@@ -19,6 +19,11 @@ impl<'a> FailureText<'a> {
             RunFailure::Metadata { reason } => format!("cargo metadata failed: {reason}"),
             RunFailure::Unreadable { path, reason } => format!("{path}: {reason}"),
             RunFailure::Unparsable { path, reason } => format!("{path} does not parse: {reason}"),
+            RunFailure::Unwritable { path, reason } => {
+                format!("{path} cannot be written: {reason}")
+            }
+            RunFailure::Config { reason } => format!("octopus4rust.toml: {reason}"),
+            RunFailure::Baseline { reason } => format!("octopus4rust-baseline.json: {reason}"),
         };
         format!("octopus4rust: {reason}\n")
     }

@@ -4,6 +4,7 @@
 
 use octopus4rust::measures::body_figures::BodyFigures;
 use octopus4rust::model::body::Body;
+use octopus4rust::verdict::refusal::Refusal;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RankedBody<'a> {
@@ -11,4 +12,5 @@ pub struct RankedBody<'a> {
     pub figures: BodyFigures,
     pub root: bool,
     pub unresolved: Vec<String>,
+    pub refusals: Vec<Refusal>,
 }

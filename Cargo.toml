@@ -19,3 +19,4 @@ proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 serde_json = "1.0"
 serge4rust = "0.3.6"
 syn = { version = "3.0.10", features = ["full", "parsing", "visit"] }
+toml = "1.2.3"

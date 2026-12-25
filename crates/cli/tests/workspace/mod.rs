@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: MIT
 
 mod cargo_metadata_tests;
+mod config_reading_tests;
+mod disk_settings_tests;
 mod disk_tree_tests;
 mod layout_reading_tests;
 mod shown_path_tests;
+mod table_reading_tests;
 mod workspace_reader_tests;

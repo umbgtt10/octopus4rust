@@ -2,23 +2,23 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
-use crate::report::body_ranking::BodyRanking;
-use octopus4rust::model::body::Body;
+use crate::check::report::ranked_body::RankedBody;
+use crate::check::report::refusal_report::RefusalReport;
 use serde_json::Value;
 use serde_json::json;
 use serde_json::to_string_pretty;
 
 pub struct JsonReport<'a> {
-    bodies: &'a [Body],
+    ranked: &'a [RankedBody<'a>],
 }
 
 impl<'a> JsonReport<'a> {
-    pub fn new(bodies: &'a [Body]) -> Self {
-        Self { bodies }
+    pub fn new(ranked: &'a [RankedBody<'a>]) -> Self {
+        Self { ranked }
     }
 
     pub fn text(&self) -> String {
-        let ranked = BodyRanking::new(self.bodies).ranked();
+        let ranked = self.ranked;
         let bodies: Vec<Value> = ranked
             .iter()
             .map(|each| {
@@ -42,11 +42,20 @@ impl<'a> JsonReport<'a> {
                         "reach": figures.reach,
                     },
                     "unresolved": each.unresolved,
+                    "refused": each
+                        .refusals
+                        .iter()
+                        .map(|refusal| RefusalReport::new(*refusal).value())
+                        .collect::<Vec<Value>>(),
                 })
             })
             .collect();
         let knot: usize = ranked.iter().map(|each| each.figures.knot).sum();
-        let report = json!({ "bodies": bodies, "knot": knot });
+        let refused = ranked
+            .iter()
+            .filter(|each| !each.refusals.is_empty())
+            .count();
+        let report = json!({ "bodies": bodies, "knot": knot, "refused": refused });
         format!("{}\n", to_string_pretty(&report).unwrap_or_default())
     }
 }

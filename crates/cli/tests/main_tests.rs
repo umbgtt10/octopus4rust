@@ -22,7 +22,7 @@ fn main_over_the_fixture_prints_every_body_s_figures() {
     let output = subcommand.output().expect("the subcommand runs");
 
     // Assert
-    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.status.code(), Some(2));
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("clean-body/src/lib.rs:"));
     assert!(text.contains("  Ledger\n"));

@@ -23,6 +23,16 @@ fn text_of_each_failure_says_what_failed() {
             path: String::from("b.rs"),
             reason: String::from("expected identifier"),
         },
+        RunFailure::Unwritable {
+            path: String::from("octopus4rust-baseline.json"),
+            reason: String::from("read-only"),
+        },
+        RunFailure::Config {
+            reason: String::from("unknown table limits"),
+        },
+        RunFailure::Baseline {
+            reason: String::from("version 2"),
+        },
     ];
 
     // Act
@@ -39,6 +49,9 @@ fn text_of_each_failure_says_what_failed() {
             String::from("octopus4rust: cargo metadata failed: no manifest\n"),
             String::from("octopus4rust: a.rs: denied\n"),
             String::from("octopus4rust: b.rs does not parse: expected identifier\n"),
+            String::from("octopus4rust: octopus4rust-baseline.json cannot be written: read-only\n"),
+            String::from("octopus4rust: octopus4rust.toml: unknown table limits\n"),
+            String::from("octopus4rust: octopus4rust-baseline.json: version 2\n"),
         ]
     );
 }

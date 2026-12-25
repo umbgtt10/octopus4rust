@@ -11,6 +11,7 @@ const DEFAULT_MANIFEST: &str = "Cargo.toml";
 const JSON: &str = "--json";
 const MANIFEST_PATH: &str = "--manifest-path";
 const SUBCOMMAND: &str = "octopus4rust";
+const WRITE_BASELINE: &str = "--write-baseline";
 
 pub struct Arguments {
     words: Vec<String>,
@@ -25,12 +26,14 @@ impl Arguments {
         let mut invocation = Invocation {
             manifest: PathBuf::from(DEFAULT_MANIFEST),
             json: false,
+            write_baseline: false,
         };
         let mut words = self.words.iter();
         while let Some(word) = words.next() {
             match word.as_str() {
                 SUBCOMMAND | CHECK => {}
                 JSON => invocation.json = true,
+                WRITE_BASELINE => invocation.write_baseline = true,
                 MANIFEST_PATH => {
                     let path = words.next().ok_or_else(|| RunFailure::Arguments {
                         reason: format!("{MANIFEST_PATH} needs the path of a manifest"),

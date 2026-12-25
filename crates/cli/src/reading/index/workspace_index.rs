@@ -10,12 +10,14 @@ use crate::reading::index::item_collector::ItemCollector;
 use crate::reading::index::struct_entry::StructEntry;
 use crate::reading::index::trait_entry::TraitEntry;
 use crate::reading::sources::parsed_source::ParsedSource;
+use octopus4rust::model::access::Access;
 use std::collections::BTreeMap;
 use syn::ImplItemFn;
 
 pub struct WorkspaceIndex {
     items: IndexedItems,
     traits: BTreeMap<String, TraitEntry>,
+    taken: BTreeMap<String, Access>,
 }
 
 impl WorkspaceIndex {
@@ -32,7 +34,11 @@ impl WorkspaceIndex {
                 traits.entry(entry.name.clone()).or_insert(entry);
             }
         }
-        Self { items, traits }
+        Self {
+            items,
+            traits,
+            taken: BTreeMap::new(),
+        }
     }
 
     pub fn assoc_named(&self, type_name: &str, name: &str, member: usize) -> Option<&ImplItemFn> {
@@ -117,7 +123,20 @@ impl WorkspaceIndex {
         &self.items.structs
     }
 
+    pub fn taken(&self, name: &str) -> Option<Access> {
+        self.taken.get(name).copied()
+    }
+
     pub fn trait_named(&self, name: &str) -> Option<&TraitEntry> {
         self.traits.get(name)
+    }
+
+    pub fn with_taken(self, written: &[String], read: &[String]) -> Self {
+        let taken = written
+            .iter()
+            .map(|name| (name.clone(), Access::Write))
+            .chain(read.iter().map(|name| (name.clone(), Access::Read)))
+            .collect();
+        Self { taken, ..self }
     }
 }
