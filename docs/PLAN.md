@@ -1,6 +1,6 @@
 # octopus4rust -- plan
 
-- **Status:** Slice 0 next.
+- **Status:** Slice 0 built (branch `slice-0`); slice 1 next.
 - **Date:** 2026-12-25
 - **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O10 settled by the owner on 2026-12-25.
 
