@@ -7,6 +7,15 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-readme = "../README.md"
+readme = "../../README.md"
 keywords = ["cargo-subcommand", "architecture", "refactoring", "god-class", "ci"]
 categories = ["development-tools::cargo-plugins", "development-tools"]
+autotests = false
+
+[[bin]]
+name = "cargo-octopus4rust"
+path = "src/main.rs"
+
+[[test]]
+name = "all_tests"
+path = "tests/all_tests.rs"
