@@ -215,6 +215,18 @@ nothing:
 The loop a coding agent runs: the gate refuses a body, the JSON names the proposals, the agent tries one with
 `what-if`, makes it, and the gate runs again.
 
+As built (slice 5): every edit names its body, so an arm or a method of one body is never taken for another's --
+`--move-method Body::method`, `--hand-out Body::arm`, `--reaction Body::from:to`, `--split Body` followed by one
+`--group <arm>,<arm>,...` for each part, `--narrow Body::method`. `--move-method` takes no `--to`: where the method
+goes does not change the body's figures, and the proposal's design says where. A name several bodies share is written
+`Body@<file>`, the file as the check reports it; the name alone then fails, listing the files. A body's edits apply in
+the order given, and the bodies come out in the order first named. Each shows its edits, its figures before and the
+figures of each part after -- arms, crossings, knot, pairs, methods and reach in text, every figure in `--json` -- and
+the last line sums the knot before and after. `what-if` reads `octopus4rust.toml` for what to read, reads no
+baseline, judges nothing and writes nothing: it exits 0, or 1 when an argument is wrong or an edit names a body, a
+method or an arm the workspace lacks; never 2. The edits are the proposals' own, so an edit list from `--json` is an
+argument list for `what-if`.
+
 ## 10. The shape it steers toward
 
 The literature on composing protocols from parts answers the octopus with composition by events, not by a body that

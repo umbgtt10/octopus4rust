@@ -4,6 +4,7 @@
 
 use octopus4rust_cli::command::check_run::CheckRun;
 use octopus4rust_cli::command::invocation::Invocation;
+use octopus4rust_cli::command::mode::Mode;
 use octopus4rust_cli::failures::run_failure::RunFailure;
 use octopus4rust_cli::workspace::metadata_source::MetadataSource;
 use octopus4rust_cli::workspace::settings_store::SettingsStore;
@@ -62,7 +63,7 @@ fn invocation(json: bool) -> Invocation {
     Invocation {
         manifest: PathBuf::from("/w/Cargo.toml"),
         json,
-        write_baseline: false,
+        mode: Mode::Check,
     }
 }
 
@@ -322,7 +323,7 @@ fn check_writing_a_baseline_it_cannot_write_fails_saying_why() {
     // Arrange
     let run = refusing(BASELINE, ONE_ARM);
     let writing = Invocation {
-        write_baseline: true,
+        mode: Mode::WriteBaseline,
         ..invocation(false)
     };
 
@@ -348,7 +349,7 @@ fn check_writing_the_baseline_records_the_bodies_refused_and_passes() {
         &[(CONFIG, "[refuse_at]\ncrossings = 1\n")],
     );
     let writing = Invocation {
-        write_baseline: true,
+        mode: Mode::WriteBaseline,
         ..invocation(false)
     };
 
@@ -383,7 +384,7 @@ fn check_writing_the_baseline_with_no_body_refused_records_none() {
     // Arrange
     let (run, seen) = settled(metadata(), ONE_ARM, &[]);
     let writing = Invocation {
-        write_baseline: true,
+        mode: Mode::WriteBaseline,
         ..invocation(false)
     };
 

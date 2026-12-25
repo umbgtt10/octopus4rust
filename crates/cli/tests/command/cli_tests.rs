@@ -16,6 +16,34 @@ fn fixture_manifest() -> String {
 }
 
 #[test]
+fn run_of_what_if_over_the_fixture_prints_the_knot_after_the_edit() {
+    // Arrange
+    let cli = Cli::new(
+        vec![
+            String::from("what-if"),
+            String::from("--reaction"),
+            String::from("Ledger@at-threshold/src/lib.rs::store:log"),
+            String::from("--manifest-path"),
+            fixture_manifest(),
+        ],
+        String::from(env!("CARGO")),
+    );
+
+    // Act
+    let outcome = cli.run();
+
+    // Assert
+    assert_eq!(outcome.code, 0, "{}", outcome.text);
+    assert!(
+        outcome
+            .text
+            .ends_with("octopus4rust: what-if over 1 body, knot 6 -> 2, nothing written\n"),
+        "{}",
+        outcome.text
+    );
+}
+
+#[test]
 fn run_over_the_fixture_prints_its_bodies() {
     // Arrange
     let cli = Cli::new(

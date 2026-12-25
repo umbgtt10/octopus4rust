@@ -7,12 +7,13 @@ use crate::check::baseline::baseline_writing::BaselineWriting;
 use crate::check::report::body_ranking::BodyRanking;
 use crate::check::report::json_report::JsonReport;
 use crate::check::report::text_report::TextReport;
+use crate::command::configured_read::ConfiguredRead;
 use crate::command::failure_text::FailureText;
 use crate::command::invocation::Invocation;
+use crate::command::mode::Mode;
 use crate::command::outcome::Outcome;
 use crate::failures::run_failure::RunFailure;
 use crate::workspace::config::Config;
-use crate::workspace::config_reading::ConfigReading;
 use crate::workspace::settings_store::SettingsStore;
 use crate::workspace::workspace_reader::WorkspaceReader;
 use octopus4rust::model::body::Body;
@@ -27,7 +28,6 @@ const FAILED: u8 = 1;
 const PASSED: u8 = 0;
 const REFUSED: u8 = 2;
 const BASELINE: &str = "octopus4rust-baseline.json";
-const CONFIG: &str = "octopus4rust.toml";
 
 pub struct CheckRun {
     reader: WorkspaceReader,
@@ -48,8 +48,10 @@ impl CheckRun {
 
     fn outcome(&self, invocation: &Invocation) -> Result<Outcome, RunFailure> {
         let folder = invocation.manifest.parent().unwrap_or(Path::new(""));
-        let config = ConfigReading::new(self.settings.text(&folder.join(CONFIG))?).config()?;
-        let read = self.reader.read(&invocation.manifest, &config.scope)?;
+        let configured =
+            ConfiguredRead::new(&self.reader, self.settings.as_ref()).read(&invocation.manifest)?;
+        let config = configured.config;
+        let read = configured.workspace;
         let bodies = read.bodies;
         let placement = Placement::new(
             &read.files,
@@ -58,7 +60,7 @@ impl CheckRun {
                 subfolders: config.max_subfolders,
             },
         );
-        if invocation.write_baseline {
+        if invocation.mode == Mode::WriteBaseline {
             return self.recorded(&folder.join(BASELINE), &bodies, &config, &placement);
         }
         let baseline =

@@ -15,6 +15,17 @@ impl<'a> EditReport<'a> {
         Self { edit }
     }
 
+    pub fn line(&self) -> String {
+        let subject = self.subject().unwrap_or_default();
+        match self.edit {
+            Edit::MoveMethod { method } => format!("move-method {method}"),
+            Edit::Narrow { method } => format!("narrow {method}"),
+            Edit::HandOut { .. } => format!("hand-out {subject}"),
+            Edit::Reaction { .. } => format!("reaction {subject}"),
+            Edit::Split { .. } => format!("split {subject}"),
+        }
+    }
+
     pub fn subject(&self) -> Option<String> {
         match self.edit {
             Edit::HandOut { arm } => Some(arm.clone()),

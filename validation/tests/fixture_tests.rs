@@ -78,6 +78,39 @@ fn metadata_of_the_fixture_lists_every_case_member() {
 }
 
 #[test]
+fn run_of_what_if_over_a_refused_body_finds_the_knot_its_first_proposal_names() {
+    // Arrange
+    let first = body(&report(), "at-threshold", "Ledger")["proposals"][0].clone();
+
+    // Act
+    let output = fixture()
+        .run(&[
+            "what-if",
+            "--reaction",
+            "Ledger@at-threshold/src/lib.rs::store:log",
+            "--json",
+        ])
+        .expect("cargo runs");
+
+    // Assert
+    let trial: Value = from_slice(&output.stdout).expect("the trial is JSON");
+    assert_eq!(
+        (
+            output.status.code(),
+            &trial["knot_before"],
+            &trial["knot_after"],
+            &first["edits"]
+        ),
+        (
+            Some(0),
+            &json!(6),
+            &first["knot_after"],
+            &json!([{ "reaction": { "from": "store", "to": "log" } }])
+        )
+    );
+}
+
+#[test]
 fn run_over_a_body_at_its_threshold_refuses_it() {
     // Arrange & Act
     let ledger = body(&report(), "at-threshold", "Ledger");

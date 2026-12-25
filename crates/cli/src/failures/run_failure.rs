@@ -2,6 +2,8 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use octopus4rust::edits::trial_failure::TrialFailure;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RunFailure {
     Arguments { reason: String },
@@ -11,4 +13,5 @@ pub enum RunFailure {
     Unwritable { path: String, reason: String },
     Config { reason: String },
     Baseline { reason: String },
+    Trial { failure: TrialFailure },
 }
