@@ -42,12 +42,14 @@ Every change passes both stages:
 `just stage1` -- formatting, clippy over every target, the tests; cargo
 built-ins only.
 `just stage2` -- `cargo xtask stage2`, on serge4rust: stern4rust, grout4rust
-and shuck4rust over every package, cargo-shear, cargo-mudball4rust -- the folder
+and shuck4rust over every package, cargo-shear, cargo-octopus4rust -- the
+installed release over its own code, no struct refused at its defaults, so no
+baseline file -- cargo-mudball4rust -- the folder
 tree as one DAG, against `mudball4rust-baseline.json` once the owner records
 one -- a boundary gate holding the core to `no_std`, `forbid(unsafe_code)` and
 no dependency, dry4rust against `dry4rust-baseline.json`, crap4rust and every
 tier of coverage over the two published crates, twin4rust, iceberg4rust, and
-cargo-deny last. cargo-octopus4rust joins over itself once it can judge.
+cargo-deny last.
 
 CI runs the same two commands on Linux, Windows and macOS. Every commit message
 carries the two published crates' grip and braintax, written in by
