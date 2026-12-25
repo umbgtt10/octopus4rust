@@ -22,6 +22,9 @@ subcommand, and `octopus4rust-core`, the library it will be built from. Neither
 checks anything yet, and the subcommand fails on purpose, so no gate can take it
 for a pass.
 
+The design is [`docs/DESIGN.md`](docs/DESIGN.md), settled, with the decisions
+behind it in [`docs/ADRs/`](docs/ADRs/README.md).
+
 ## Licence
 
 MIT -- see [`LICENSE`](LICENSE).

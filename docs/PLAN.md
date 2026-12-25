@@ -1,0 +1,118 @@
+# octopus4rust -- plan
+
+- **Status:** Slice 0 next.
+- **Date:** 2026-12-25
+- **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O10 settled by the owner on 2026-12-25.
+
+Seven slices, each on a branch of its own stacked on the one before, each gated on its own and merged by the owner.
+Every test is written first and seen failing for the reason expected. The test names below follow the house's
+`<method>_<description>_<outcome>`; each slice adds what its code needs beyond them, and none drops one without the
+owner's word.
+
+## Slice 0 -- the gates, the hooks, CI and the fixture's skeleton
+
+What every later slice is gated by, built before any of the tool, on mudball4rust's pattern.
+
+- **`xtask/`**, on serge4rust 0.3.6: `cargo xtask stage2` runs stern4rust, grout4rust and shuck4rust over every
+  package, cargo-shear, cargo-mudball4rust against `mudball4rust-baseline.json`, a boundary gate holding the core to
+  `no_std`, `forbid(unsafe_code)` and no dependency, dry4rust against `dry4rust-baseline.json`, crap4rust and the
+  coverage gate over the two published crates, twin4rust, iceberg4rust, and cargo-deny last. `cargo xtask
+  grip-braintax` writes the scores of `core/` and `cli/` into a commit message.
+- **`justfile`**: `hooks`, `stage1` (format, clippy over every target, the tests), `stage2`.
+- **`.githooks/commit-msg`**: the scores in every commit message, from the commit that brings it.
+- **The layout:** the two published crates under `crates/`, where serge4rust's scoring finds a library's crates.
+- **CI** (`.github/workflows/ci.yml`): both stages on Linux, Windows and macOS.
+- **Configuration:** `stern4rust.toml` (the header), `dry4rust.toml`, an empty `dry4rust-baseline.json`, `deny.toml`.
+- **`fixture/`**, a workspace of its own outside this one, and **`validation/`**, the crate that runs the built
+  subcommand over it. The skeleton holds the first case, a clean body.
+
+Tests:
+
+- `metadata_of_the_fixture_lists_every_case_member` -- the fixture is a workspace cargo reads, its members the cases.
+- `run_over_the_fixture_before_the_tool_exists_fails` -- until slice 2 the subcommand checks nothing and says so.
+- `main_before_the_tool_exists_fails_saying_it_checks_nothing` -- runs the built binary, so the coverage gate measures
+  its `main`.
+
+## Slice 1 -- the core: the body model and the figures
+
+`octopus4rust-core`, `no_std`, over hand-built bodies; nothing read from disk.
+
+- **The model**, records: `Body` (name, file, line, folder, arms, methods, whether it is a builder), `Arm` (name, the
+  trait or struct it is typed by), `Method` (name, line, public, its paths, the body's own methods it calls, whether it
+  consumes `self` or constructs, who calls it from outside), `MethodPath` (the arms it touches, each `Read` or `Write`).
+- **`MethodMeasure`**: a method's kind -- crossing, join, pass-through, route, own -- the arms its most-writing path
+  writes, its reach through the body's own calls.
+- **`BodyMeasure`**: the figures of section 6 -- arms, crossings, knot, pairs, methods and public ones, joins,
+  pass-throughs, routes, exposed steps, reach -- and the pairs with the methods writing both.
+- **`CompositionRoot`**: a builder, or a body whose every method constructs or consumes `self`.
+
+Tests (`crates/core/tests/`):
+
+- `kind_of_a_path_writing_two_arms_is_a_crossing`
+- `kind_of_a_dispatch_writing_one_arm_per_path_is_a_route`
+- `kind_of_a_path_writing_one_arm_and_reading_another_is_a_join`
+- `kind_of_a_method_reaching_one_arm_through_the_body_s_calls_is_a_pass_through`
+- `knot_of_a_path_writing_three_arms_counts_two`
+- `knot_of_a_method_counts_its_most_writing_path_only`
+- `figures_of_a_body_with_no_crossing_have_a_knot_of_zero`
+- `pairs_of_a_body_name_the_methods_writing_both_arms`
+- `exposed_steps_of_a_body_count_public_methods_only_the_body_and_tests_call`
+- `reach_of_a_method_follows_the_body_s_own_calls_without_looping`
+- `is_root_of_a_builder_is_true` / `is_root_of_a_body_with_a_method_borrowing_self_is_false`
+
+## Slice 2 -- the reader and a first check
+
+`cargo-octopus4rust`: the members from `cargo metadata`, each member's `src/` read with syn into bodies, and `check`
+printing every body's figures, text or `--json`, exiting 0 -- the verdict comes in slice 3.
+
+- **`CrateIndex`**: every struct with its fields, generics and bounds; every trait with its receivers; every `impl`
+  block with its methods; which traits have an implementation holding a `Cell`, a `RefCell`, a lock or an atomic.
+- **`ArmFinder`**: a struct's arms (ADR-ArmsCountThroughRecords), looking through records.
+- **`PathWalker`**: a method body's paths -- split at each `match` arm and `if` branch -- through records, `let`
+  aliases and destructuring; each call on an arm read or written by its receiver; the calls to the body's own methods;
+  the hand-offs.
+- **`HandOffFollower`**: a record or arms passed to a function or method of the same crate, followed into it; one
+  outside it named unresolved.
+- **`CallerIndex`**: which methods production code outside the body calls, and which only tests call.
+- **The fixture's cases**: a crossing path; a dispatch; a record of arms; an aliased and a destructured record; a
+  hand-off followed and one unresolved; a reader with interior mutability; a builder; an exposed step.
+
+Tests include, for each case, `read_of_<case>_<finds what the design says>` in `crates/cli/tests/reading/`, and
+`main_over_the_fixture_prints_every_body_s_figures` in `crates/cli/tests/main_tests.rs`. The slice ends with a read-only
+run over the workspaces of the design's section 11, its figures recorded in the design.
+
+## Slice 3 -- the verdict
+
+- **`Thresholds`**, each the first value refused; **`Judge`**: refusals at a threshold, and against the baseline a
+  figure risen; composition roots exempt from `crossings`.
+- **Configuration** (`octopus4rust.toml`): `[refuse_at]`, `[arms]`, `[scope]`, `[placement]`.
+- **Baseline** (`octopus4rust-baseline.json`), `--write-baseline`.
+- **Exit codes**: 0, 2, 1; text and JSON reports naming every refusal.
+
+Tests include `judge_of_a_body_at_exactly_its_threshold_refuses_it`,
+`judge_of_a_body_one_below_its_threshold_passes_it`, `judge_of_a_composition_root_ignores_its_crossings`,
+`judge_of_a_recorded_body_with_a_risen_figure_refuses_it`, `judge_of_a_recorded_body_with_a_fallen_figure_passes_it`,
+and the fixture's run exiting 2 with each refusal named.
+
+## Slice 4 -- the proposals
+
+- **`BodyEditor`**: the edits of section 9 applied to a body's model.
+- **`Proposer`**: P1 to P6 offered where section 8 offers them, each scored by applying it and measuring again, ranked
+  by how far it lowers the knot.
+- **`Placement`**: the files each proposal creates and their folders, within `[placement]`'s limits and the folder rule.
+
+Tests include `propose_for_a_frequent_pair_names_a_reaction_in_the_direction_of_the_calls`,
+`propose_for_an_arm_only_read_in_most_crossings_hands_it_out`, `propose_for_pass_throughs_moves_writes_onto_the_arm_and_queries_into_a_view`,
+`propose_for_arms_in_two_groups_splits_the_body`, `propose_for_arms_in_one_group_says_no_split_helps`,
+`place_of_more_reactions_than_a_folder_holds_groups_them_by_arm`, and the after-figures of each equal to measuring the
+edited body.
+
+## Slice 5 -- what-if
+
+`cargo octopus4rust what-if` with `--move-method`, `--hand-out`, `--reaction`, `--split` and `--narrow`, the figures
+before and after, text and JSON, nothing written.
+
+## Slice 6 -- the release, the gate, adoption
+
+At the owner's word: 0.1.0 published, `OctopusGate` in serge4rust, and each workspace adopting the tool with its
+baseline.
