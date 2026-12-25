@@ -1,6 +1,7 @@
 # octopus4rust -- design
 
-- **Status:** Proposed. Section 3 is the owner's; decisions O1 to O10 (section 15) are open for the owner.
+- **Status:** Settled. Section 3 is the owner's; decisions O1 to O10 (section 15) were settled by the owner on
+  2026-12-25, as recommended. [`PLAN.md`](PLAN.md) builds it.
 - **Date:** 2026-12-25
 
 ## 1. What it guards against
@@ -316,9 +317,11 @@ The family's shape: a technology-free core and a shell.
   followed and one unresolved; a reader with interior mutability; a composition root; an exposed step; a body refused at
   exactly its threshold; a recorded figure risen.
 
-## 15. Decisions for the owner
+## 15. Decisions
 
-| | decision | recommended | alternative |
+Settled by the owner on 2026-12-25, each as recommended.
+
+| | decision | settled | rejected |
 |---|---|---|---|
 | O1 | what is an arm | fields typed by a trait and type parameters bounded by one, counted through records; a struct of the workspace with behaviour that holds arms counts as one arm and is judged as a body itself; plain data is state | also every struct with behaviour, arms or not |
 | O2 | what is a crossing | a path writing two arms, each `match` arm and `if` branch a path of its own, so that a dispatch is a route | a method writing two arms: simpler, and it refuses the dispatcher of the shape it steers toward |
@@ -333,15 +336,17 @@ The family's shape: a technology-free core and a shell.
 
 ## 16. How it is built
 
-Slice by slice, each test first, under the family's gates from the first slice and under its own once the second
-lands:
+Slice by slice, each test first, under the family's gates from the first slice and under its own once it can judge;
+[`PLAN.md`](PLAN.md) holds the slices and their tests. In outline:
 
-1. The reader and the figures, with the text and JSON reports; run read-only over the workspaces of section 11 to fix
-   the defaults.
-2. The verdict: thresholds, baseline, exit codes, configuration.
-3. The proposals, each with its after-figures.
-4. `what-if`.
-5. The gate in serge4rust, and each workspace adopting the tool with its baseline -- a release, at the owner's word.
+0. The gates, the hooks, CI and the fixture's skeleton.
+1. The core: the body model and the figures, over hand-built bodies.
+2. The reader: `cargo metadata`, syn, a first `check` printing the figures as text and JSON; run read-only over the
+   workspaces of section 11 to fix the defaults.
+3. The verdict: thresholds, composition roots, baseline, configuration, exit codes.
+4. The proposals, each with its after-figures and the files it would create.
+5. `what-if`.
+6. The gate in serge4rust, and each workspace adopting the tool with its baseline -- a release, at the owner's word.
 
 ## 17. Not in the first release
 
