@@ -13,13 +13,13 @@ green meanwhile without letting them grow.
 
 ## Decision
 
-- Each refused figure -- `crossings`, `knot`, `arms` -- has a threshold in `octopus4rust.toml`, the first value refused.
-  Defaults 6, 8 and 10; each can be changed or switched off.
+- Each refused figure -- `crossings` and `knot` -- has a threshold in `octopus4rust.toml`, the first value refused.
+  Defaults 6 and 8; each can be changed or switched off. `arms` is reported, never refused.
 - The bodies refused on adoption are recorded in `octopus4rust-baseline.json`, figure by figure. A recorded body is
   refused when any figure rises; any other body at the thresholds. A figure is re-recorded only lower, at the owner's
   word.
 - Composition roots -- builders, as grout4rust recognises them, and bodies whose every method is a constructor or
-  consumes `self` -- are exempt from `arms` and `crossings`. Their knot counts.
+  consumes `self` -- are exempt from `crossings`. Their knot counts.
 - Exit 0 when no body is refused, 2 when one is, 1 when the tool cannot run.
 
 ## Forcing constraints / Evidence
@@ -30,10 +30,14 @@ green meanwhile without letting them grow.
 - **A ratchet is how the family adopts a gate**: mudball4rust's figures and dry4rust's groups were recorded on arrival
   and may only fall.
 - **Assembling arms is a composition root's job**, and a builder holds every arm of what it builds.
+- **A coordinator of ten parts holds ten arms.** The family injects every dependency through the single constructor, and
+  the shape the design steers toward lets a body hold any number; a threshold on arms would refuse that shape. Over the
+  probe, ten arms or more caught no body the knot did not.
 
 ## Rejected alternatives
 
 - **Thresholds without a baseline:** every existing octopus red from the first run, the gate unusable until each is
   unwound.
-- **The knot alone:** a body could hold any number of arms through records unremarked; and `crossings` names the methods
-  to move, which the knot sums away.
+- **The knot alone:** `crossings` names the methods to move, which the knot sums away.
+- **`arms` refused at 10,** as first proposed: it contradicts the shape the design steers toward and the family's rule of
+  injecting every dependency, and refuses nothing the knot misses.

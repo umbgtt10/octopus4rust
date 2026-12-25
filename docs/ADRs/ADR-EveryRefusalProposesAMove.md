@@ -18,8 +18,9 @@ with the methods writing both. Then proposals, ranked by how far each lowers the
 that need it; move the pass-throughs onto their arms or into a read-only view; name a reaction for each frequent pair,
 in the direction the calls are made; split the body where its arms fall into groups, or say that they do not; narrow a
 hand-off to the arms it uses; test exposed steps through their arms. Each proposal carries the figures it would leave,
-computed by applying it to the body's model, the methods it moves and their `file:line`, and whether it is mechanical or
-a decision of design. `what-if` applies any of them, or a combination, and prints the figures before and after. The text
+computed by applying it to the body's model, the methods it moves and their `file:line`, the files it creates and their
+folders -- within stern4rust's folder limits and mudball4rust's folder rule -- and whether it is mechanical or a decision
+of design. `what-if` applies any of them, or a combination, and prints the figures before and after. The text
 report and the JSON say the same.
 
 ## Forcing constraints / Evidence
