@@ -1,0 +1,326 @@
+# octopus4rust -- design
+
+- **Status:** Proposed. Section 3 is the owner's; decisions O1 to O10 (section 15) are open for the owner.
+- **Date:** 2026-12-25
+
+## 1. What it guards against
+
+An **octopus**: one struct -- the **body** -- holding many collaborators -- its **arms** -- whose methods reach across
+them. Every rule that joins two parts of a program ends up in it, so it grows with each rule, and every change to any
+part passes through it.
+
+It forms where a program is composed of parts that must react to each other: a protocol made of sub-protocols, a node
+made of services, a deployment made of ports. The parts can be clean; the octopus is where they meet. The two largest
+the family has, measured by the probe of section 11:
+
+| | protocol A's hub | protocol B's hub |
+|---|---|---|
+| arms | 8, bundled in one record | 10, in two |
+| methods (public) | 117 (105) | 70 (59) |
+| methods writing two arms or more | 30 | 15 |
+| knot (section 6) | 36 | 25 |
+
+Splitting its file does not unwind it. The family refuses the cheap split -- several structs each holding a `&mut` of
+one shared record -- since grout4rust 0.3.0's owned-state rule, and rightly: the pieces would still share everything the
+body held, scattered over more files. An octopus is unwound only by a change of design, and nothing measures how far a
+body is from one, or says where to start.
+
+## 2. Why nothing else catches it
+
+- **The compiler** accepts any number of fields and any method body.
+- **Cohesion metrics** -- LCOM (Chidamber and Kemerer, 1994), LCOM4 (Hitz and Montazeri, 1995), TCC (Bieman and Kang,
+  1995) -- count the groups of methods that share no field. They find a class that is two classes glued together. An
+  octopus is one group: every method belongs to the same tangle, so LCOM4 gives it 1, the best score. A probe of
+  protocol A's hub found one group of 116 methods.
+- **God Class detection** (Marinescu, 2004; Lanza and Marinescu, 2006) combines size, complexity and cohesion under
+  thresholds. It flags a large class without saying how to cut it, and its cohesion half is blind to an octopus.
+- **Extract Class tools** -- JDeodorant (Fokaefs, Tsantalis, Stroulia and Chatzigeorgiou, 2012), ARIES (Bavota, De
+  Lucia, Marcus and Oliveto, 2012 and 2014) -- cluster a class's members and offer the clusters as new classes. They
+  find seams where members fall apart; an octopus has none to find. Both are for Java.
+- **The family's gates.** stern4rust, grout4rust and shuck4rust judge items and files one at a time; crap4rust a
+  function's complexity against its coverage; iceberg4rust a file's private risk; mudball4rust the imports between
+  files, counting a file as its functions, so it shows that a hub weighs a lot but not where it could be cut -- its open
+  point M11, which this tool answers.
+
+## 3. Settled by the owner
+
+On 2026-12-25 the owner asked for:
+
+- the automatic detection of these hubs, or a measure of this kind of complexity;
+- the build broken as soon as a configurable threshold is reached or crossed;
+- and then inputs, suggestions, figures and proposals to unwind the knot.
+
+A new tool or an augmentation of the existing ones were both open. A new tool, because what it reads -- a struct's
+fields, its methods' bodies, the receivers of the traits they call -- is another graph from mudball4rust's imports, and
+grout4rust's verdicts are per item and yes or no, with neither figures nor proposals. The owner chose the name and had
+`cargo-octopus4rust` and `octopus4rust-core` reserved at 0.0.1 the same day.
+
+## 4. The words
+
+| word | meaning |
+|---|---|
+| **body** | a struct holding at least one arm: the unit judged |
+| **arm** | a collaborator the body holds: a field typed by a trait -- `Box<dyn T>`, `Rc<dyn T>`, `Arc<dyn T>`, `&dyn T`, a type parameter bounded by a trait -- or a struct of the workspace that has behaviour and itself holds arms |
+| **record** | a struct of public fields and derives, with no behaviour. An arm in a record counts for itself: a record bundling eight arms gives its holder eight, not one. A record is never judged itself |
+| **state** | every other field: data the body owns |
+| **written, read** | an arm is written by a call taking `&mut self` or `self`, read by one taking `&self`. A trait whose implementations in the workspace hold a `Cell`, a `RefCell`, a lock or an atomic is written whatever its receivers say; a trait from outside the workspace is taken as written |
+| **path** | a straight run through a method's body. Each arm of a `match` and each branch of an `if` begins a path of its own |
+| **crossing** | a path writing two arms or more |
+| **join** | a path touching two arms or more and writing at most one: a query combining several, or one write and its notifications |
+| **pass-through** | a method whose whole reach, through the body's own methods, is one arm |
+| **route** | a method none of whose paths touches more than one arm: one that only calls the body's own methods, or a dispatch handing each case to one arm |
+| **exposed step** | a public method the body itself calls and no production code outside the body calls: public only so that tests can reach it |
+| **composition root** | a body whose job is to assemble arms: a builder -- a `build(self)` returning another type, as grout4rust recognises one -- or a body whose every method is a constructor or consumes `self` |
+
+## 5. What it reads
+
+With syn, from each member's `src/`, under every `cfg`, as mudball4rust reads
+([ADR-ReadWithSyn](ADRs/ADR-ReadWithSyn.md)):
+
+- every struct's fields, generics and bounds; every trait's methods and receivers; every `impl` block, inherent and of a
+  trait, with each method's body;
+- in each method: the paths from `self` to an arm -- through records, `let` aliases and destructuring -- and each call
+  made on an arm, split into paths at every `match` arm and `if` branch; the calls to the body's own methods;
+- **hand-offs:** a record, or several arms, passed to a function or a method of the same crate is followed into it, and
+  the method is credited with the arms the callee touches. A callee outside the crate counts as touching everything it
+  is given, and the report names it as unresolved.
+
+Macros are not expanded; their arguments are read as expressions where they parse as such. The tests under `tests/`
+are never judged -- a test double may hold many arms -- and are read only to find who calls what, for the exposed steps.
+
+## 6. The figures
+
+Per body:
+
+| figure | what it counts |
+|---|---|
+| `arms` | the arms, counted through records |
+| `crossings` | the methods with at least one crossing path |
+| `knot` | over every method, the arms its most-writing path writes beyond the first, added up |
+| `pairs` | the distinct pairs of arms written on one path |
+| `methods` | the methods, inherent and of traits; how many are public |
+| `joins`, `pass-throughs`, `routes`, `exposed steps` | the other kinds of method, counted |
+| `reach` | the most arms one method reaches through the body's own calls |
+
+The knot is the figure a change must not raise. It is zero in the shape of section 10 however many arms and rules a
+body has, and grows by one for each arm a method writes beyond its first. The workspace's figure is the sum of its
+bodies' knots, reported for the trend.
+
+## 7. The verdict
+
+([ADR-RefusedWhenReached](ADRs/ADR-RefusedWhenReached.md))
+
+- **Thresholds.** A body is refused when a figure **reaches or crosses** its threshold: the threshold is the first value
+  refused. Defaults, from section 11: `crossings = 6`, `knot = 8`, `arms = 10`. Each is set in `octopus4rust.toml`, or
+  switched off.
+- **Composition roots** are exempt from `arms` and `crossings`: assembling arms is their job. Their knot still counts.
+- **Baseline.** The bodies refused when a workspace adopts the tool are recorded in `octopus4rust-baseline.json`, figure
+  by figure. A recorded body is refused when any of its figures rises; a body not recorded is refused at the
+  thresholds. A figure is re-recorded only lower, at the owner's word, as mudball4rust's are.
+- **Exit codes**, the family's: 0 when no body is refused, 2 when one is, 1 when the tool cannot run.
+
+## 8. What it gives when a body is refused
+
+([ADR-EveryRefusalProposesAMove](ADRs/ADR-EveryRefusalProposesAMove.md))
+
+For each refused body, the report gives:
+
+1. its figures, against the thresholds or the baseline;
+2. its methods, each with its kind, the arms it writes and reads, its reach and its `file:line`;
+3. its pairs, the most frequent first, each with the methods that write both;
+4. **proposals**, ranked by how far each lowers the knot. Each states the figures it would leave -- computed by applying
+   the move to the body's model, never estimated -- the methods it moves, and whether it is a mechanical move or needs a
+   decision of design.
+
+| | proposal | offered when | the move |
+|---|---|---|---|
+| P1 | **hand the reader out** | an arm only ever read, met in most of the body's crossings: an observer, a clock | each arm that needs it receives it at construction; the body stops holding it |
+| P2 | **move the pass-throughs** | methods reaching one arm | a method writing the arm onto the arm; a query into a read-only view of the body, holding shared borrows only |
+| P3 | **name the reaction** | a pair written together in many methods | one reaction per pair and direction: the arm stepped first returns a fact, a reaction -- a struct holding no arm -- turns it into commands for the other, and the body dispatches them. The direction is read from the order of the calls on each path |
+| P4 | **split the body** | its arms fall into groups rarely written together | one body per group, the pairs between groups as reactions; or the plain negative: one group, and no split would help |
+| P5 | **narrow the hand-off** | a record handed whole to helpers that touch a few of its arms | each helper takes only the arms it touches |
+| P6 | **test through the arm** | exposed steps | once P2 has moved a step onto its arm, its tests reach it there |
+
+What it would print, for a body like protocol A's hub at the default thresholds -- the figures are the probe's, the
+proposals' after-figures illustrate the form that slice 3 computes:
+
+```
+octopus4rust: 3 bodies refused (a first run, with no baseline)
+
+node/src/hub.rs:24  Hub  refused
+  arms      8   (through HubParts)
+  crossings 30  >= 6
+  knot      36  >= 8
+  methods   117 (105 public, 76 exposed steps)   pairs 8   reach 8
+  written together
+    consensus + discovery   12 methods   hub.rs:412 hub.rs:588 ...
+    consensus + security     7 methods   hub.rs:301 ...
+  proposals, knot after
+    P3  reaction consensus -> discovery, 12 methods   knot 36 -> 24   design
+    P2  17 pass-throughs onto their arms              methods 117 -> 100   mechanical
+    P1  hand the observer to 6 arms                   arms 8 -> 7   mechanical
+```
+
+`--json` gives the same, for a coding agent.
+
+## 9. What-if
+
+`cargo octopus4rust what-if <edit>...` applies edits to the model and prints the figures before and after, writing
+nothing:
+
+- `--move-method Body::method --to <arm>`
+- `--hand-out <arm>`
+- `--reaction <arm>:<arm>`
+- `--split Body --group <arm>,<arm>,...`
+- `--narrow Body::method`
+
+The loop a coding agent runs: the gate refuses a body, the JSON names the proposals, the agent tries one with
+`what-if`, makes it, and the gate runs again.
+
+## 10. The shape it steers toward
+
+The literature on composing protocols from parts answers the octopus with composition by events, not by a body that
+calls everything: micro-protocols as event handlers bound by a runtime (Coyote: Bhatti, Hiltunen, Schlichting and Chiu,
+1998, and its successor Cactus); components that share no state and meet only through typed ports (Kompics: Arad,
+Dowling and Haridi, 2012); I/O automata composed by shared actions (Lynch and Tuttle). In business software the same
+answer is the decider (Chassaing, 2021) -- decide a command against the state into events, evolve the state by each
+event -- with a process manager turning one part's events into another's commands (Hohpe and Woolf, 2003).
+
+Under the family's rules:
+
+- each arm owns its state, and its step returns facts, an owned value;
+- each reaction is a struct holding no arm: facts in, commands out, tested alone;
+- the body routes: it hands an input to one arm, the facts to the reactions, and each command to its arm -- one `match`
+  arm per arm.
+
+Every path then writes one arm, the dispatch's cases being paths of their own, so the knot is zero however many arms
+and rules there are, and each rule between two parts is a named struct. A body may hold any number of arms; it may not
+write two of them on one path ([ADR-ACrossingIsAPathWritingTwoArms](ADRs/ADR-ACrossingIsAPathWritingTwoArms.md)).
+
+The literature names two costs. The order of effects within one event becomes the order of the reactions and the
+commands, and must be explicit: Cactus orders its handlers. And composition adds work per event: Ensemble removed its
+layering's cost by fusing the common paths into one. A workspace with instruction budgets will see it there.
+
+## 11. Measured
+
+By a probe approximating section 5 with regular expressions -- method by method, with no paths, and hand-offs not
+followed but counted both ways -- over the family's platform workspace, its two protocol workspaces, a simulator, two
+bookkeepers and five tools (2026-12-25). A crossing here is a method writing two arms.
+
+| | structs holding arms | knot 0 | 1-2 | 3-5 | 6-7 | 8 or more |
+|---|---|---|---|---|---|---|
+| platform | 88 | 71 | 14 | 2 | 0 | 1 |
+| protocol A | 135 | 113 | 14 | 4 | 1 | 3 |
+| protocol B | 76 | 66 | 7 | 0 | 1 | 2 |
+| simulator | 22 | 19 | 1 | 2 | 0 | 0 |
+| faction, cartel | 56 | 49 | 7 | 0 | 0 | 0 |
+| stern4rust, dry4rust, mudball4rust, ripe4rust, serge4rust | 78 | 70 | 7 | 0 | 1 | 0 |
+| **all** | **455** | **388** | **50** | **8** | **3** | **6** |
+
+The six at 8 or more:
+
+| body | arms | crossings | knot |
+|---|---|---|---|
+| protocol A's hub | 8 | 30 | 36 |
+| protocol B's hub | 10 | 15 | 25 |
+| the platform's cluster deployment model | 13 | 11 | 22 |
+| protocol A's record of dependencies, a composition root | 14 | 1 | 12 |
+| protocol B's node | 7 | 5 | 9 |
+| protocol A's process harness | 3 | 8 | 8 |
+
+The defaults follow. At `knot = 8` and `crossings = 6`, 6 of the 455 structs are refused: five bodies that coordinate
+other parts, and a composition root, which section 7 exempts from `crossings` but not from its knot. Everything else
+measured stays clear, with room to grow. At `arms = 10`, 8 structs reach the threshold: four records, never judged
+themselves; a builder and a record of dependencies, which the exemption covers; and two of the hubs, which the knot
+refuses anyway. The probe's figures are bounds, not the tool's: paths will lower the
+crossings of a body that dispatches, and followed hand-offs will raise those of one that hands its record to helpers
+-- protocol A's hub hands it whole in 32 methods, and one of protocol A's components in 93. Slice 1 measures again with
+the real reader before the defaults are fixed.
+
+Of protocol A's hub's 105 public methods, 23 are called by production code outside the hub, 76 by the hub itself and
+otherwise only by tests, 5 only by tests and 1 by nothing: 76 exposed steps, public because the family forbids
+`pub(crate)` and keeps its tests under `tests/`.
+
+## 12. How it fits the family's rules
+
+- **Owned state** (grout4rust): every proposal keeps state with its owner. Reactions hold no arm, views hold shared
+  borrows only, and nothing proposes a shared `&mut`.
+- **Injection through the single constructor** (grout4rust): a reaction is a plain struct with no arm and needs no fake,
+  so the body builds it from data (O5).
+- **One struct per file and the folder rule** (stern4rust, mudball4rust): a proposal names the files it creates and the
+  folder they go in, chosen so that mudball4rust accepts the imports it adds.
+- **Public or private** (stern4rust): exposed steps are its cost; P2 and P6 lower them.
+- **The order of the gates:** after shuck4rust, before mudball4rust. Its moves create files and structs that
+  mudball4rust, dry4rust and crap4rust then measure.
+
+## 13. Configuration, baseline, report
+
+`octopus4rust.toml`, every key optional:
+
+```toml
+[refuse_at]
+crossings = 6
+knot = 8
+arms = 10
+
+[arms]
+written = []            # traits taken as written whatever their receivers
+read = []               # traits taken as read
+composition_roots = []  # bodies exempt from arms and crossings, besides those recognised
+
+[scope]
+exclude = []
+```
+
+`octopus4rust-baseline.json` holds each recorded body's path, name and figures, written by `--write-baseline`. The
+report is text, or JSON with `--json`; both name every body refused, every figure risen and every proposal.
+
+## 14. Architecture
+
+The family's shape: a technology-free core and a shell.
+
+- **`octopus4rust-core`** (library `octopus4rust`), `no_std`, no dependencies, `#![forbid(unsafe_code)]`: the model --
+  bodies, arms, methods, paths, calls -- the figures, the verdict, the proposals and their after-figures, the what-if's
+  edits, the baseline and its comparison, the report's model. Plain data in, verdicts out.
+- **`cargo-octopus4rust`** (library `octopus4rust_cli`), the shell: the command line, `check` and `what-if`; the members
+  from `cargo metadata`; the syn reader; configuration (TOML), baseline (JSON), the text and JSON reports; its gates
+  through serge4rust.
+- **`validation/`** runs the built subcommand over `fixture/`, a workspace of its own with one case each: a clean body; a
+  crossing path; a dispatch, which is a route; a record of arms; an aliased and a destructured record; a hand-off
+  followed and one unresolved; a reader with interior mutability; a composition root; an exposed step; a body refused at
+  exactly its threshold; a recorded figure risen.
+
+## 15. Decisions for the owner
+
+| | decision | recommended | alternative |
+|---|---|---|---|
+| O1 | what is an arm | fields typed by a trait and type parameters bounded by one, counted through records; a struct of the workspace with behaviour that holds arms counts as one arm and is judged as a body itself; plain data is state | also every struct with behaviour, arms or not |
+| O2 | what is a crossing | a path writing two arms, each `match` arm and `if` branch a path of its own, so that a dispatch is a route | a method writing two arms: simpler, and it refuses the dispatcher of the shape it steers toward |
+| O3 | written or read | from the receivers; interior mutability in a workspace implementation makes a trait written; a trait from outside the workspace is written | receivers only |
+| O4 | what is refused | `crossings`, `knot` and `arms`, defaults 6, 8 and 10, each threshold the first value refused; the other figures reported | the knot alone |
+| O5 | reactions | plain structs holding no arm, built by the body; were a reaction ever a trait, its methods take `&self` and it is only read, so it never crosses | reactions as injected traits throughout |
+| O6 | composition roots | exempt from `arms` and `crossings`, not from the knot | judged like any body |
+| O7 | the baseline | a ratchet: a recorded figure may fall, never rise; re-recorded lower at the owner's word | thresholds only, no baseline: every octopus refused from the first run |
+| O8 | exposed steps | reported, not refused | refused above a threshold |
+| O9 | hand-offs | followed within the crate; an unresolved one counts as touching everything it is given, and is named | never followed |
+| O10 | the gate | in serge4rust, after shuck4rust and before mudball4rust; the commit message's scores stay grip and braintax | the knot added to the commit message's scores |
+
+## 16. How it is built
+
+Slice by slice, each test first, under the family's gates from the first slice and under its own once the second
+lands:
+
+1. The reader and the figures, with the text and JSON reports; run read-only over the workspaces of section 11 to fix
+   the defaults.
+2. The verdict: thresholds, baseline, exit codes, configuration.
+3. The proposals, each with its after-figures.
+4. `what-if`.
+5. The gate in serge4rust, and each workspace adopting the tool with its baseline -- a release, at the owner's word.
+
+## 17. Not in the first release
+
+- Rewriting code: it proposes moves and scores them, and never edits.
+- Macro expansion, and type parameters resolved to the types they are used with.
+- Groups of arms found by more than connected components over the pairs above a weight; a community algorithm later,
+  if P4 needs one.
+- An enum of collaborators counted as its variants rather than as one arm.
