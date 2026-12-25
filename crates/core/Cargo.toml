@@ -1,6 +1,6 @@
 [package]
 name = "octopus4rust-core"
-description = "The judgement behind cargo-octopus4rust: which structs coordinate too many collaborators, how each method reaches them, and the moves that would unwind them. In development: this release reserves the name."
+description = "The judgement behind cargo-octopus4rust: which structs coordinate too many collaborators, how each method reaches them, and the moves that would unwind them."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
