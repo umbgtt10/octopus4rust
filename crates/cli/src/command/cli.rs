@@ -5,7 +5,10 @@
 use crate::command::arguments::Arguments;
 use crate::command::check_run::CheckRun;
 use crate::command::failure_text::FailureText;
+use crate::command::invocation::Invocation;
+use crate::command::mode::Mode;
 use crate::command::outcome::Outcome;
+use crate::command::what_if_run::WhatIfRun;
 use crate::workspace::cargo_metadata::CargoMetadata;
 use crate::workspace::disk_settings::DiskSettings;
 use crate::workspace::disk_tree::DiskTree;
@@ -25,18 +28,28 @@ impl Cli {
 
     pub fn run(&self) -> Outcome {
         match Arguments::new(self.arguments.clone()).invocation() {
-            Ok(invocation) => CheckRun::new(
-                WorkspaceReader::new(
-                    Box::new(CargoMetadata::new(self.cargo.clone())),
-                    Box::new(DiskTree),
-                ),
-                Box::new(DiskSettings),
-            )
-            .check(&invocation),
+            Ok(invocation) => self.outcome(&invocation),
             Err(failure) => Outcome {
                 code: FAILED,
                 text: FailureText::new(&failure).text(),
             },
         }
+    }
+
+    fn outcome(&self, invocation: &Invocation) -> Outcome {
+        match &invocation.mode {
+            Mode::WhatIf { edits } => WhatIfRun::new(self.reader(), Box::new(DiskSettings))
+                .what_if(&invocation.manifest, invocation.json, edits),
+            Mode::Check | Mode::WriteBaseline => {
+                CheckRun::new(self.reader(), Box::new(DiskSettings)).check(invocation)
+            }
+        }
+    }
+
+    fn reader(&self) -> WorkspaceReader {
+        WorkspaceReader::new(
+            Box::new(CargoMetadata::new(self.cargo.clone())),
+            Box::new(DiskTree),
+        )
     }
 }

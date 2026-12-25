@@ -2,6 +2,7 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use crate::command::what_if::trial_failure_text::TrialFailureText;
 use crate::failures::run_failure::RunFailure;
 
 pub struct FailureText<'a> {
@@ -24,6 +25,7 @@ impl<'a> FailureText<'a> {
             }
             RunFailure::Config { reason } => format!("octopus4rust.toml: {reason}"),
             RunFailure::Baseline { reason } => format!("octopus4rust-baseline.json: {reason}"),
+            RunFailure::Trial { failure } => TrialFailureText::new(failure).reason(),
         };
         format!("octopus4rust: {reason}\n")
     }

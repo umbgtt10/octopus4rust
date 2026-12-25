@@ -32,6 +32,27 @@ fn edits() -> [Edit; 5] {
 }
 
 #[test]
+fn line_of_each_edit_names_its_flag_and_what_it_moves() {
+    // Arrange
+    let edits = edits();
+
+    // Act
+    let lines = edits.each_ref().map(|edit| EditReport::new(edit).line());
+
+    // Assert
+    assert_eq!(
+        lines,
+        [
+            String::from("move-method put"),
+            String::from("hand-out clock"),
+            String::from("reaction store -> clock"),
+            String::from("split store, log | clock"),
+            String::from("narrow settle"),
+        ]
+    );
+}
+
+#[test]
 fn subject_of_each_edit_names_the_arms_it_concerns_or_none() {
     // Arrange
     let edits = edits();

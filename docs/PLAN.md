@@ -1,6 +1,6 @@
 # octopus4rust -- plan
 
-- **Status:** Slices 0 to 4 built (branches `slice-0` to `slice-4`); slice 5 next.
+- **Status:** Slices 0 to 5 built (branches `slice-0` to `slice-5`); slice 6 at the owner's word.
 - **Date:** 2026-12-25
 - **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O11 settled by the owner on 2026-12-25.
 
@@ -152,6 +152,14 @@ reaction's files named.
 
 `cargo octopus4rust what-if` with `--move-method`, `--hand-out`, `--reaction`, `--split` and `--narrow`, the figures
 before and after, text and JSON, nothing written.
+
+As built: the core's `EditTrial` groups the edits by body, finds each body -- by name, or by name and file when the
+name is shared -- applies its edits through `BodyEditor` and measures it before and each part after; `TrialFailure`
+names a body not found, a name shared, or the edit a body refused. The command line parses into a `Mode` -- check,
+write the baseline, or what-if with its `BodyEdit`s -- through `Flag`, `EditFlag`, `EditWord` and `InvocationDraft`;
+`WhatIfRun` reads the workspace through `ConfiguredRead`, which `CheckRun` now shares, and `TrialText`, `TrialJson`
+and `TrialFailureText` report. The validation runs `what-if` on the fixture's `at-threshold` body with the edit of its
+first proposal and finds the knot that proposal names.
 
 ## Slice 6 -- the release, the gate, adoption
 

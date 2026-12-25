@@ -10,3 +10,5 @@ mod hand_off_narrowing_tests;
 mod method_move_tests;
 mod reaction_naming_tests;
 mod write_order_tests;
+
+mod edit_trial_tests;

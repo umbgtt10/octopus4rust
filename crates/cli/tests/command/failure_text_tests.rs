@@ -2,8 +2,25 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use octopus4rust::edits::trial_failure::TrialFailure;
 use octopus4rust_cli::command::failure_text::FailureText;
 use octopus4rust_cli::failures::run_failure::RunFailure;
+
+#[test]
+fn text_of_a_failed_trial_gives_its_reason() {
+    // Arrange
+    let failure = RunFailure::Trial {
+        failure: TrialFailure::UnknownBody {
+            name: String::from("Nowhere"),
+        },
+    };
+
+    // Act
+    let text = FailureText::new(&failure).text();
+
+    // Assert
+    assert_eq!(text, "octopus4rust: no body named Nowhere\n");
+}
 
 #[test]
 fn text_of_each_failure_says_what_failed() {
