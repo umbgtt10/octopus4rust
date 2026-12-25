@@ -1,6 +1,6 @@
 # octopus4rust -- plan
 
-- **Status:** Slices 0 to 5 built (branches `slice-0` to `slice-5`); slice 6 at the owner's word.
+- **Status:** Slices 0 to 5 built, merged and released as 0.1.0; slice 6's gate and adoption under way at the owner's word.
 - **Date:** 2026-12-25
 - **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O11 settled by the owner on 2026-12-25.
 

@@ -15,7 +15,7 @@ The repository is a workspace. `core/` publishes as `octopus4rust-core`,
 library `octopus4rust`: the model, the figures, the verdict, the proposals --
 `no_std`, safe, free of every technology. `cli/` publishes as
 `cargo-octopus4rust`: the command line, `cargo metadata`, the syn reader and the
-reports. Both hold only the reservation of the names at 0.0.1 until slice 1.
+reports. Both release together, at one version: 0.1.0 carries slices 0 to 5.
 
 `docs/DESIGN.md` is the design, settled on 2026-12-25 -- decisions O1 to O11 --
 and `docs/PLAN.md` the slices that build it, each with its tests; `docs/ADRs/`
