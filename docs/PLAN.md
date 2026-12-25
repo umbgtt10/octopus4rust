@@ -1,6 +1,6 @@
 # octopus4rust -- plan
 
-- **Status:** Slices 0 to 5 built, merged and released as 0.1.0; slice 6's gate and adoption under way at the owner's word.
+- **Status:** Done. Slices 0 to 5 built, merged and released as 0.1.0; slice 6 done at the owner's word (2026-12-25).
 - **Date:** 2026-12-25
 - **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O11 settled by the owner on 2026-12-25.
 
@@ -165,3 +165,8 @@ first proposal and finds the knot that proposal names.
 
 At the owner's word: 0.1.0 published, `OctopusGate` in serge4rust, and each workspace adopting the tool with its
 baseline.
+
+**Done** (2026-12-25): 0.1.0 published and tagged; serge4rust 0.3.7 carries `OctopusGate`, between cargo-shear and
+mudball4rust in stage 2; this repository, the platform and the other `*4rust` tools gate it. Three
+workspaces record a baseline: protocol A (7 structs, led by its hub), protocol B (3) and dry4rust (1,
+`CommandDispatcher`); the rest hold no struct at a threshold.
