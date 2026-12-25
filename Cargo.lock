@@ -5,6 +5,12 @@ version = 4
 [[package]]
 name = "cargo-octopus4rust"
 version = "0.0.1"
+dependencies = [
+ "octopus4rust-core",
+ "proc-macro2",
+ "serde_json",
+ "syn",
+]
 
 [[package]]
 name = "itoa"

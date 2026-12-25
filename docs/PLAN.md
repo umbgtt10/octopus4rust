@@ -1,6 +1,7 @@
 # octopus4rust -- plan
 
-- **Status:** Slices 0 and 1 built (branches `slice-0`, `slice-1`); slice 2 next.
+- **Status:** Slices 0, 1 and 2 built (branches `slice-0`, `slice-1`, `slice-2`); slice 3 next, after the owner
+  settles whether own calls are followed (DESIGN, section 11, *By the reader*).
 - **Date:** 2026-12-25
 - **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O10 settled by the owner on 2026-12-25.
 
@@ -89,6 +90,13 @@ printing every body's figures, text or `--json`, exiting 0 -- the verdict comes 
 Tests include, for each case, `read_of_<case>_<finds what the design says>` in `crates/cli/tests/reading/`, and
 `main_over_the_fixture_prints_every_body_s_figures` in `crates/cli/tests/main_tests.rs`. The slice ends with a read-only
 run over the workspaces of the design's section 11, its figures recorded in the design.
+
+As built: the per-case tests run the built binary over the fixture, as `run_over_<case>_...` in
+`validation/tests/fixture_tests.rs`, beside the reader's own tests under `crates/cli/tests/reading/`. A `return` ends its
+path: a guard clause's path holds what came before it and not what follows, and an `if` without an `else` adds an empty
+path. The walker is two parts: `StepWalker` records each method's steps -- calls, bindings, branches, exits -- from the
+syntax alone, and `StepReading` decides what each step touches, follows hand-offs, and assembles the paths. The run over
+the workspaces is recorded in the design (section 11, *By the reader*).
 
 ## Slice 3 -- the verdict
 

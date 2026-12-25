@@ -3,5 +3,37 @@
 version = 4
 
 [[package]]
+name = "aliased-record"
+version = "0.0.0"
+
+[[package]]
+name = "builder-root"
+version = "0.0.0"
+
+[[package]]
 name = "clean-body"
+version = "0.0.0"
+
+[[package]]
+name = "crossing-path"
+version = "0.0.0"
+
+[[package]]
+name = "dispatch"
+version = "0.0.0"
+
+[[package]]
+name = "exposed-step"
+version = "0.0.0"
+
+[[package]]
+name = "hand-offs"
+version = "0.0.0"
+
+[[package]]
+name = "interior-reader"
+version = "0.0.0"
+
+[[package]]
+name = "record-of-arms"
 version = "0.0.0"

@@ -262,6 +262,43 @@ Of protocol A's hub's 105 public methods, 23 are called by production code outsi
 otherwise only by tests, 5 only by tests and 1 by nothing: 76 exposed steps, public because the family forbids
 `pub(crate)` and keeps its tests under `tests/`. The one nothing calls is deadwood4rust's to find.
 
+### By the reader
+
+Slice 2's reader over the same workspaces (2026-12-25): paths split and hand-offs followed as section 5 says, each
+workspace read in under half a second. A body here is a struct holding an arm and having behaviour; records are not
+counted.
+
+| | bodies | knot 0 | 1-2 | 3-5 | 6-7 | 8 or more | crossings 6 or more | composition roots |
+|---|---|---|---|---|---|---|---|---|
+| platform | 91 | 83 | 8 | 0 | 0 | 0 | 0 | 1 |
+| protocol A | 135 | 121 | 6 | 4 | 4 | 0 | 2 | 9 |
+| protocol B | 68 | 62 | 2 | 1 | 1 | 2 | 2 | 1 |
+| simulator | 25 | 22 | 1 | 2 | 0 | 0 | 0 | 3 |
+| faction, cartel | 70 | 58 | 7 | 4 | 1 | 0 | 0 | 4 |
+| stern4rust, dry4rust, mudball4rust, ripe4rust, serge4rust | 76 | 71 | 3 | 2 | 0 | 0 | 0 | 0 |
+| **all** | **465** | **417** | **27** | **13** | **6** | **2** | **4** | **18** |
+
+At the defaults, four are refused:
+
+| body | arms | crossings | knot |
+|---|---|---|---|
+| protocol B's hub | 10 | 21 | 34 |
+| protocol B's node | 8 | 6 | 8 |
+| protocol A's hub | 8 | 7 | 7 |
+| protocol A's process harness | 3 | 7 | 7 |
+
+Paths lowered the figures the probe could only bound: the platform's cluster deployment model falls from a knot of 22 to
+2, and protocol A's record of dependencies is a record, never judged. The highest composition root, protocol B's node
+builder, has a knot of 7.
+
+Protocol A's hub falls from 36 to 7 for another reason, one section 5 sets: a call to the body's own method counts
+toward `reach` only, never toward the writes of the path making it. The hub's message handler writes two arms itself and
+hands the rest to its own methods -- one notes the sender with discovery, one joins, one probes, one dispatches to
+consensus -- each writing one arm or two. By section 4 the handler is then little more than a route, though the rule
+joining those writes lives in it; and any crossing passes for a route once each of its writes moves into a method of its
+own. Following own calls into the caller's paths, as hand-offs are followed, would close it, at a price the knot must
+settle: a callee's writes counted once in itself and again in every caller. Open, for the owner (section 15).
+
 ## 12. How it fits the family's rules
 
 - **Owned state** (grout4rust): every proposal keeps state with its owner. Reactions hold no arm, views hold shared
@@ -333,6 +370,12 @@ Settled by the owner on 2026-12-25, each as recommended.
 | O8 | exposed steps | reported, not refused | refused above a threshold |
 | O9 | hand-offs | followed within the crate; an unresolved one counts as touching everything it is given, and is named | never followed |
 | O10 | the gate | in serge4rust, after shuck4rust and before mudball4rust; the commit message's scores stay grip and braintax | the knot added to the commit message's scores |
+
+Open, for the owner:
+
+| | decision | recommended | alternatives |
+|---|---|---|---|
+| O11 | does a call to the body's own method carry the callee's writes into the caller's path | yes, followed as a hand-off is, each of the callee's paths a branch of the caller's, to the same depth | no, as section 5 has it: own calls feed `reach` only, and a crossing split across the body's own methods passes |
 
 ## 16. How it is built
 

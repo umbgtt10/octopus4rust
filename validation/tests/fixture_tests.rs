@@ -2,10 +2,44 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use serde_json::Value;
+use serde_json::from_slice;
+use serde_json::json;
 use std::path::Path;
 use validation::fixture::Fixture;
 
-const CASES: [&str; 1] = ["clean-body"];
+const CASES: [&str; 9] = [
+    "aliased-record",
+    "builder-root",
+    "clean-body",
+    "crossing-path",
+    "dispatch",
+    "exposed-step",
+    "hand-offs",
+    "interior-reader",
+    "record-of-arms",
+];
+
+fn body(report: &Value, case: &str, name: &str) -> Value {
+    report["bodies"]
+        .as_array()
+        .expect("the report lists the bodies")
+        .iter()
+        .find(|body| {
+            body["name"] == name
+                && body["file"]
+                    .as_str()
+                    .is_some_and(|file| file.starts_with(&format!("{case}/src/")))
+        })
+        .cloned()
+        .unwrap_or_else(|| panic!("{case} holds the body {name}"))
+}
+
+fn figure(body: &Value, name: &str) -> u64 {
+    body["figures"][name]
+        .as_u64()
+        .expect("every figure is a count")
+}
 
 fn fixture() -> Fixture {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -13,6 +47,12 @@ fn fixture() -> Fixture {
         .expect("validation lives one directory below the repository's root")
         .to_path_buf();
     Fixture::new(String::from(env!("CARGO")), repository)
+}
+
+fn report() -> Value {
+    let output = fixture().run(&["--json"]).expect("cargo runs");
+    assert_eq!(output.status.code(), Some(0));
+    from_slice(&output.stdout).expect("the report is JSON")
 }
 
 #[test]
@@ -35,14 +75,136 @@ fn metadata_of_the_fixture_lists_every_case_member() {
 }
 
 #[test]
-fn run_over_the_fixture_before_the_tool_exists_fails() {
+fn run_over_a_builder_marks_it_and_its_product_composition_roots() {
     // Arrange
-    let fixture = fixture();
+    let report = report();
 
     // Act
-    let output = fixture.run(&[]).expect("cargo runs");
+    let roots = [
+        body(&report, "builder-root", "LedgerBuilder")["composition_root"].clone(),
+        body(&report, "builder-root", "Ledger")["composition_root"].clone(),
+    ];
 
     // Assert
-    assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("checks nothing"));
+    assert_eq!(roots, [Value::Bool(true), Value::Bool(true)]);
+}
+
+#[test]
+fn run_over_a_clean_body_finds_no_crossing() {
+    // Arrange & Act
+    let ledger = body(&report(), "clean-body", "Ledger");
+
+    // Assert
+    assert_eq!(
+        (figure(&ledger, "crossings"), figure(&ledger, "knot")),
+        (0, 0)
+    );
+    assert_eq!(figure(&ledger, "pass_throughs"), 2);
+}
+
+#[test]
+fn run_over_a_crossing_path_finds_one_crossing_and_its_pair() {
+    // Arrange & Act
+    let ledger = body(&report(), "crossing-path", "Ledger");
+
+    // Assert
+    let figures = ["arms", "crossings", "knot", "pairs"].map(|name| figure(&ledger, name));
+    assert_eq!(figures, [2, 1, 1, 1]);
+}
+
+#[test]
+fn run_over_a_dispatch_finds_a_route_and_no_crossing() {
+    // Arrange & Act
+    let router = body(&report(), "dispatch", "Router");
+
+    // Assert
+    let figures = ["crossings", "knot", "routes"].map(|name| figure(&router, name));
+    assert_eq!(figures, [0, 0, 1]);
+}
+
+#[test]
+fn run_over_a_reader_with_interior_mutability_counts_it_written() {
+    // Arrange & Act
+    let ledger = body(&report(), "interior-reader", "Ledger");
+
+    // Assert
+    let figures = ["crossings", "knot"].map(|name| figure(&ledger, name));
+    assert_eq!(figures, [1, 1]);
+}
+
+#[test]
+fn run_over_a_record_of_arms_counts_its_arms_and_a_join() {
+    // Arrange & Act
+    let hub = body(&report(), "record-of-arms", "Hub");
+
+    // Assert
+    let figures = ["arms", "crossings", "joins", "knot"].map(|name| figure(&hub, name));
+    assert_eq!(figures, [3, 0, 1, 0]);
+}
+
+#[test]
+fn run_over_an_aliased_and_a_destructured_record_finds_both_crossings() {
+    // Arrange & Act
+    let hub = body(&report(), "aliased-record", "Hub");
+
+    // Assert
+    let figures = ["crossings", "knot", "pairs"].map(|name| figure(&hub, name));
+    assert_eq!(figures, [2, 2, 1]);
+}
+
+#[test]
+fn run_over_an_exposed_step_counts_it() {
+    // Arrange & Act
+    let ledger = body(&report(), "exposed-step", "Ledger");
+
+    // Assert
+    let figures = ["exposed_steps", "pass_throughs"].map(|name| figure(&ledger, name));
+    assert_eq!(figures, [1, 2]);
+}
+
+#[test]
+fn run_over_hand_offs_follows_one_and_names_the_other_unresolved() {
+    // Arrange & Act
+    let hub = body(&report(), "hand-offs", "Hub");
+
+    // Assert
+    let figures = ["crossings", "knot"].map(|name| figure(&hub, name));
+    assert_eq!(figures, [2, 2]);
+    assert_eq!(hub["unresolved"], json!(["drop"]));
+}
+
+#[test]
+fn run_over_the_fixture_reads_every_body_and_no_record() {
+    // Arrange & Act
+    let report = report();
+
+    // Assert
+    let mut names: Vec<String> = report["bodies"]
+        .as_array()
+        .expect("the report lists the bodies")
+        .iter()
+        .map(|body| {
+            format!(
+                "{} {}",
+                body["file"].as_str().unwrap_or_default(),
+                body["name"].as_str().unwrap_or_default()
+            )
+        })
+        .collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        vec![
+            "aliased-record/src/lib.rs Hub",
+            "builder-root/src/lib.rs Ledger",
+            "builder-root/src/lib.rs LedgerBuilder",
+            "clean-body/src/lib.rs Ledger",
+            "crossing-path/src/lib.rs Ledger",
+            "dispatch/src/lib.rs Router",
+            "exposed-step/src/lib.rs Ledger",
+            "hand-offs/src/lib.rs Hub",
+            "interior-reader/src/lib.rs Ledger",
+            "record-of-arms/src/lib.rs Hub",
+        ]
+    );
 }
