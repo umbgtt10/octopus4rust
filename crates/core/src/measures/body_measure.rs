@@ -24,6 +24,17 @@ impl<'a> BodyMeasure<'a> {
         Self { body }
     }
 
+    pub fn exposed(&self, index: usize) -> bool {
+        let method = &self.body.methods[index];
+        method.public
+            && !method.called_outside
+            && self
+                .body
+                .methods
+                .iter()
+                .any(|caller| caller.calls.contains(&method.name))
+    }
+
     pub fn figures(&self) -> BodyFigures {
         let kinds = self.kinds();
         let count = |kind: MethodKind| kinds.iter().filter(|each| **each == kind).count();
@@ -45,9 +56,13 @@ impl<'a> BodyMeasure<'a> {
             joins: count(MethodKind::Join),
             pass_throughs: count(MethodKind::PassThrough),
             routes: count(MethodKind::Route),
-            exposed_steps: self
-                .indices()
-                .filter(|index| self.is_exposed(*index))
+            exposed_steps: self.indices().filter(|index| self.exposed(*index)).count(),
+            wide_hand_offs: self
+                .body
+                .methods
+                .iter()
+                .flat_map(|method| method.helpers.iter())
+                .filter(|helper| helper.touched.len() < helper.given.len())
                 .count(),
             reach: self
                 .indices()
@@ -84,17 +99,6 @@ impl<'a> BodyMeasure<'a> {
 
     fn indices(&self) -> impl Iterator<Item = usize> {
         0..self.body.methods.len()
-    }
-
-    fn is_exposed(&self, index: usize) -> bool {
-        let method = &self.body.methods[index];
-        method.public
-            && !method.called_outside
-            && self
-                .body
-                .methods
-                .iter()
-                .any(|caller| caller.calls.contains(&method.name))
     }
 
     fn written_pairs(path: &MethodPath) -> Vec<WrittenPair> {

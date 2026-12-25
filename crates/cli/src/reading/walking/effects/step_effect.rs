@@ -4,6 +4,7 @@
 
 use crate::reading::walking::effects::path_run::PathRun;
 use octopus4rust::model::arm_touch::ArmTouch;
+use octopus4rust::model::helper_call::HelperCall;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct StepEffect {
@@ -11,4 +12,5 @@ pub struct StepEffect {
     pub followed: Option<Vec<PathRun>>,
     pub calls: Vec<String>,
     pub unresolved: Vec<String>,
+    pub helpers: Vec<HelperCall>,
 }

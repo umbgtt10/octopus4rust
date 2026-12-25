@@ -2,8 +2,12 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use crate::check::report::pair_report::PairReport;
+use crate::check::report::proposal_report::ProposalReport;
 use crate::check::report::ranked_body::RankedBody;
 use crate::check::report::refusal_report::RefusalReport;
+
+const SHOWN: usize = 5;
 
 pub struct TextReport<'a> {
     ranked: &'a [RankedBody<'a>],
@@ -49,8 +53,26 @@ impl<'a> TextReport<'a> {
             .iter()
             .map(|refusal| format!("  refused   {}\n", RefusalReport::new(*refusal).line()))
             .collect();
+        let pairs = Self::section(
+            "written together",
+            "pair",
+            ranked
+                .pairs
+                .iter()
+                .map(|pair| vec![PairReport::new(pair, ranked.body).line()])
+                .collect(),
+        );
+        let proposals = Self::section(
+            "proposals, knot after",
+            "proposal",
+            ranked
+                .proposals
+                .iter()
+                .map(|placed| ProposalReport::new(placed, figures.knot).lines())
+                .collect(),
+        );
         format!(
-            "{}:{}  {}{root}\n  arms      {}\n  crossings {}\n  knot      {}\n  methods   {} ({} public, {} exposed steps)   pairs {}   reach {}\n  joins {}   pass-throughs {}   routes {}\n{unresolved}{refusals}",
+            "{}:{}  {}{root}\n  arms      {}\n  crossings {}\n  knot      {}\n  methods   {} ({} public, {} exposed steps)   pairs {}   reach {}\n  joins {}   pass-throughs {}   routes {}   wide hand-offs {}\n{unresolved}{refusals}{pairs}{proposals}",
             ranked.body.file,
             ranked.body.line,
             ranked.body.name,
@@ -65,6 +87,29 @@ impl<'a> TextReport<'a> {
             figures.joins,
             figures.pass_throughs,
             figures.routes,
+            figures.wide_hand_offs,
         )
+    }
+
+    fn section(title: &str, noun: &str, entries: Vec<Vec<String>>) -> String {
+        if entries.is_empty() {
+            return String::new();
+        }
+        let shown: String = entries
+            .iter()
+            .take(SHOWN)
+            .flat_map(|lines| {
+                lines.iter().enumerate().map(|(at, line)| match at {
+                    0 => format!("    {line}\n"),
+                    _ => format!("        {line}\n"),
+                })
+            })
+            .collect();
+        let rest = match entries.len().saturating_sub(SHOWN) {
+            0 => String::new(),
+            1 => format!("    and 1 more {noun}, in --json\n"),
+            count => format!("    and {count} more {noun}s, in --json\n"),
+        };
+        format!("  {title}\n{shown}{rest}")
     }
 }

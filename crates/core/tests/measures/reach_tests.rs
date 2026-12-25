@@ -41,6 +41,7 @@ fn method(name: &str, paths: Vec<MethodPath>, calls: &[&str]) -> Method {
         calls: calls.iter().map(|call| String::from(*call)).collect(),
         called_outside: true,
         unresolved: Vec::new(),
+        helpers: Vec::new(),
     }
 }
 

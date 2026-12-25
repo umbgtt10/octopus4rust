@@ -90,6 +90,39 @@ fn run_over_a_body_at_its_threshold_refuses_it() {
 }
 
 #[test]
+fn run_over_a_body_refused_names_its_pairs_and_its_proposals_ranked() {
+    // Arrange & Act
+    let ledger = body(&report(), "at-threshold", "Ledger");
+
+    // Assert
+    let ranked: Vec<(Value, Value)> = ledger["proposals"]
+        .as_array()
+        .expect("a refused body lists its proposals")
+        .iter()
+        .map(|proposal| (proposal["code"].clone(), proposal["knot_after"].clone()))
+        .collect();
+    assert_eq!(
+        (&ledger["pairs"], ranked, &ledger["proposals"][0]["files"]),
+        (
+            &json!([{
+                "arms": ["store", "log"],
+                "methods": ["opened", "credited", "debited", "frozen", "thawed", "closed"]
+            }]),
+            vec![
+                (json!("P3"), json!(2)),
+                (json!("P3"), json!(4)),
+                (json!("P4"), json!(6)),
+            ],
+            &json!([
+                "at-threshold/src/reactions/store_to_log.rs",
+                "at-threshold/src/facts_and_commands/store_fact.rs",
+                "at-threshold/src/facts_and_commands/log_command.rs"
+            ])
+        )
+    );
+}
+
+#[test]
 fn run_over_a_builder_marks_it_and_its_product_composition_roots() {
     // Arrange
     let report = report();

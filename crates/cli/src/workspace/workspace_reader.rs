@@ -11,9 +11,9 @@ use crate::reading::sources::source_parsing::SourceParsing;
 use crate::reading::sources::source_text::SourceText;
 use crate::workspace::layout_reading::LayoutReading;
 use crate::workspace::metadata_source::MetadataSource;
+use crate::workspace::read_workspace::ReadWorkspace;
 use crate::workspace::reading_scope::ReadingScope;
 use crate::workspace::source_tree::SourceTree;
-use octopus4rust::model::body::Body;
 use std::path::Path;
 
 pub struct WorkspaceReader {
@@ -26,9 +26,10 @@ impl WorkspaceReader {
         Self { metadata, tree }
     }
 
-    pub fn read(&self, manifest: &Path, scope: &ReadingScope) -> Result<Vec<Body>, RunFailure> {
+    pub fn read(&self, manifest: &Path, scope: &ReadingScope) -> Result<ReadWorkspace, RunFailure> {
         let layout = LayoutReading::new(self.metadata.metadata(manifest)?).layout()?;
         let mut sources: Vec<ParsedSource> = Vec::new();
+        let mut files: Vec<String> = Vec::new();
         for (member, source) in layout
             .members
             .iter()
@@ -46,11 +47,15 @@ impl WorkspaceReader {
                     continue;
                 }
                 let text = self.tree.read(&folder.join(&file))?;
+                files.push(path.clone());
                 sources.push(SourceParsing::new(SourceText { path, member, text }).parsed()?);
             }
         }
         let index = WorkspaceIndex::new(&sources).with_taken(&scope.written, &scope.read);
         let callers = CallerIndex::new(&index);
-        Ok(BodyReader::new(&index, &callers).bodies())
+        Ok(ReadWorkspace {
+            bodies: BodyReader::new(&index, &callers).bodies(),
+            files,
+        })
     }
 }

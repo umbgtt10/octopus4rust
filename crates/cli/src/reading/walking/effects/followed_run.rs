@@ -6,6 +6,8 @@ use crate::reading::walking::effects::path_run::PathRun;
 use crate::reading::walking::effects::run_paths::RunPaths;
 use crate::reading::walking::effects::step_effect::StepEffect;
 use crate::reading::walking::effects::walked_method::WalkedMethod;
+use octopus4rust::model::helper_call::HelperCall;
+use std::collections::BTreeSet;
 
 pub struct FollowedRun {
     walked: WalkedMethod,
@@ -31,6 +33,24 @@ impl FollowedRun {
             calls,
             unresolved: self.walked.unresolved,
             ..StepEffect::default()
+        }
+    }
+
+    pub fn handed(self, callee: String, given: Vec<usize>) -> StepEffect {
+        let effect = self.effect(Vec::new());
+        let touched: BTreeSet<usize> = effect
+            .followed
+            .iter()
+            .flatten()
+            .flat_map(|run| run.touches.iter().map(|touch| touch.arm))
+            .collect();
+        StepEffect {
+            helpers: vec![HelperCall {
+                callee,
+                given,
+                touched: touched.into_iter().collect(),
+            }],
+            ..effect
         }
     }
 }

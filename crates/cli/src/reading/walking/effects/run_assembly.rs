@@ -5,12 +5,14 @@
 use crate::reading::walking::effects::path_run::PathRun;
 use crate::reading::walking::effects::step_effect::StepEffect;
 use crate::reading::walking::effects::walked_method::WalkedMethod;
+use octopus4rust::model::helper_call::HelperCall;
 
 #[derive(Default)]
 pub struct RunAssembly {
     run: PathRun,
     calls: Vec<String>,
     unresolved: Vec<String>,
+    helpers: Vec<HelperCall>,
 }
 
 impl RunAssembly {
@@ -33,6 +35,7 @@ impl RunAssembly {
         }
         self.called(effect.calls);
         self.unresolved.extend(effect.unresolved);
+        self.helpers.extend(effect.helpers);
     }
 
     pub fn branched(&mut self, walked: Vec<WalkedMethod>) {
@@ -42,6 +45,7 @@ impl RunAssembly {
             runs.push(PathRun { from, ..method.run });
             self.called(method.calls);
             self.unresolved.extend(method.unresolved);
+            self.helpers.extend(method.helpers);
         }
         self.run.branches.push(runs);
     }
@@ -51,6 +55,7 @@ impl RunAssembly {
             run: PathRun { exited, ..self.run },
             calls: self.calls,
             unresolved: self.unresolved,
+            helpers: self.helpers,
         }
     }
 

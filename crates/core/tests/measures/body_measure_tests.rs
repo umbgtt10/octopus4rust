@@ -10,6 +10,7 @@ use octopus4rust::model::access::Access;
 use octopus4rust::model::arm::Arm;
 use octopus4rust::model::arm_touch::ArmTouch;
 use octopus4rust::model::body::Body;
+use octopus4rust::model::helper_call::HelperCall;
 use octopus4rust::model::method::Method;
 use octopus4rust::model::method_path::MethodPath;
 use octopus4rust::model::receiver::Receiver;
@@ -33,6 +34,14 @@ fn body(arms: usize, methods: Vec<Method>) -> Body {
     }
 }
 
+fn helper(callee: &str, given: &[usize], touched: &[usize]) -> HelperCall {
+    HelperCall {
+        callee: String::from(callee),
+        given: given.to_vec(),
+        touched: touched.to_vec(),
+    }
+}
+
 fn method(name: &str, paths: Vec<MethodPath>, calls: &[&str]) -> Method {
     Method {
         name: String::from(name),
@@ -43,6 +52,7 @@ fn method(name: &str, paths: Vec<MethodPath>, calls: &[&str]) -> Method {
         calls: calls.iter().map(|call| String::from(*call)).collect(),
         called_outside: true,
         unresolved: Vec::new(),
+        helpers: Vec::new(),
     }
 }
 
@@ -56,6 +66,32 @@ fn path(touches: &[(usize, Access)]) -> MethodPath {
             })
             .collect(),
     }
+}
+
+#[test]
+fn exposed_of_a_public_method_only_the_body_calls_is_true() {
+    // Arrange
+    let hub = body(
+        1,
+        vec![
+            method("step", vec![path(&[(0, W)])], &["put"]),
+            Method {
+                called_outside: false,
+                ..method("put", vec![path(&[(0, W)])], &[])
+            },
+            Method {
+                public: false,
+                called_outside: false,
+                ..method("log", vec![path(&[(0, W)])], &[])
+            },
+        ],
+    );
+
+    // Act
+    let exposed = [0, 1, 2].map(|index| BodyMeasure::new(&hub).exposed(index));
+
+    // Assert
+    assert_eq!(exposed, [false, true, false]);
 }
 
 #[test]
@@ -115,9 +151,26 @@ fn figures_of_a_body_count_every_kind_of_method() {
             pass_throughs: 1,
             routes: 1,
             exposed_steps: 0,
+            wide_hand_offs: 0,
             reach: 3,
         }
     );
+}
+
+#[test]
+fn figures_of_a_body_handing_arms_a_helper_never_touches_count_a_wide_hand_off() {
+    // Arrange
+    let mut settle = method("settle", vec![path(&[(1, W)])], &[]);
+    settle.helpers = vec![helper("apply", &[0, 1], &[1])];
+    let mut note = method("note", vec![path(&[(0, W)])], &[]);
+    note.helpers = vec![helper("record", &[0], &[0])];
+    let body = body(2, vec![settle, note]);
+
+    // Act
+    let figures = BodyMeasure::new(&body).figures();
+
+    // Assert
+    assert_eq!(figures.wide_hand_offs, 1);
 }
 
 #[test]

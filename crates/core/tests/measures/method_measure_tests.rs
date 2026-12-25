@@ -41,6 +41,7 @@ fn method(name: &str, paths: Vec<MethodPath>, calls: &[&str]) -> Method {
         calls: calls.iter().map(|call| String::from(*call)).collect(),
         called_outside: true,
         unresolved: Vec::new(),
+        helpers: Vec::new(),
     }
 }
 
@@ -54,6 +55,25 @@ fn path(touches: &[(usize, Access)]) -> MethodPath {
             })
             .collect(),
     }
+}
+
+#[test]
+fn all_written_of_a_method_gathers_the_arms_any_of_its_paths_writes() {
+    // Arrange
+    let body = body(
+        3,
+        vec![method(
+            "step",
+            vec![path(&[(0, W), (1, R)]), path(&[(2, W), (0, W)])],
+            &[],
+        )],
+    );
+
+    // Act
+    let written = MethodMeasure::new(&body, 0).all_written();
+
+    // Assert
+    assert_eq!(written, vec![0, 2]);
 }
 
 #[test]
@@ -180,6 +200,25 @@ fn knot_of_a_path_writing_three_arms_counts_two() {
 
     // Assert
     assert_eq!(knot, 2);
+}
+
+#[test]
+fn only_read_of_a_method_gives_the_arms_it_reads_and_never_writes() {
+    // Arrange
+    let body = body(
+        4,
+        vec![method(
+            "step",
+            vec![path(&[(0, W), (1, R), (3, R)]), path(&[(3, W), (2, R)])],
+            &[],
+        )],
+    );
+
+    // Act
+    let read = MethodMeasure::new(&body, 0).only_read();
+
+    // Assert
+    assert_eq!(read, vec![1, 2]);
 }
 
 #[test]

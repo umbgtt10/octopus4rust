@@ -2,5 +2,7 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+mod edits;
 mod measures;
+mod proposals;
 mod verdict;
