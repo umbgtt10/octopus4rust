@@ -1,0 +1,16 @@
+[package]
+name = "octopus4rust-core"
+description = "The judgement behind cargo-octopus4rust: which structs coordinate too many collaborators, how each method reaches them, and the moves that would unwind them. In development: this release reserves the name."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "../README.md"
+keywords = ["architecture", "refactoring", "static-analysis", "god-class", "ci"]
+categories = ["development-tools"]
+
+[lib]
+name = "octopus4rust"
+path = "src/lib.rs"

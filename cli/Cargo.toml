@@ -1,0 +1,12 @@
+[package]
+name = "cargo-octopus4rust"
+description = "A cargo subcommand that finds the octopus structs of a Rust workspace -- one body with an arm in every part -- breaks the build when one reaches a configured threshold, and proposes how to cut its arms. In development: this release reserves the name."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "../README.md"
+keywords = ["cargo-subcommand", "architecture", "refactoring", "god-class", "ci"]
+categories = ["development-tools::cargo-plugins", "development-tools"]
