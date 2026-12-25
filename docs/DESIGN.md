@@ -187,7 +187,7 @@ node/src/hub.rs:24  Hub  refused
 
 `--json` gives the same, for a coding agent.
 
-As built (slice 4): the text gives a refused body's pairs, each with the methods writing both, and its proposals, five
+As built (slice 4), approved by the owner on 2026-12-25: the text gives a refused body's pairs, each with the methods writing both, and its proposals, five
 of each at most and a line counting the rest; a pair names its methods rather than their `file:line`, since a method's
 model holds its line and not its file, which an `impl` block elsewhere would make wrong. The JSON gives every one, and
 the methods besides, each with its kind, the arms it writes and reads, its reach and its line. Each proposal states the
@@ -206,16 +206,16 @@ proposal that would pass a limit is still offered and says so, rather than place
 `cargo octopus4rust what-if <edit>...` applies edits to the model and prints the figures before and after, writing
 nothing:
 
-- `--move-method Body::method --to <arm>`
-- `--hand-out <arm>`
-- `--reaction <arm>:<arm>`
-- `--split Body --group <arm>,<arm>,...`
+- `--move-method Body::method`
+- `--hand-out Body::arm`
+- `--reaction Body::from:to`
+- `--split Body --group <arm>,<arm>,... --group <arm>,...`
 - `--narrow Body::method`
 
 The loop a coding agent runs: the gate refuses a body, the JSON names the proposals, the agent tries one with
 `what-if`, makes it, and the gate runs again.
 
-As built (slice 5): every edit names its body, so an arm or a method of one body is never taken for another's --
+As built (slice 5), approved by the owner on 2026-12-25: every edit names its body, so an arm or a method of one body is never taken for another's --
 `--move-method Body::method`, `--hand-out Body::arm`, `--reaction Body::from:to`, `--split Body` followed by one
 `--group <arm>,<arm>,...` for each part, `--narrow Body::method`. `--move-method` takes no `--to`: where the method
 goes does not change the body's figures, and the proposal's design says where. A name several bodies share is written
@@ -437,6 +437,11 @@ Settled by the owner on 2026-12-25, each as recommended.
 | O11 | the body's own calls | followed into the callee as a hand-off is, to the same depth, a callee of one path joined to the caller's and one of several branching it; the knot still summed over every method | own calls feeding `reach` alone, a crossing split across the body's own methods passing; the knot over entry methods alone |
 
 O11 was settled on the same day, after slice 2's first run (section 11).
+
+The details slices 1 to 5 settled as they were built were approved by the owner on the same day: each hand-off
+recorded on the method that makes it, and the `wide hand-offs` figure P5 lowers (sections 5 and 6); a pair naming its
+methods rather than their lines, and where a proposal's files go (section 8); every `what-if` edit naming its body, a
+shared name written `Body@<file>`, `--move-method` without `--to`, and `what-if` never exiting 2 (section 9).
 
 ## 16. How it is built
 
