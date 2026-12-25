@@ -1,6 +1,6 @@
 # octopus4rust -- plan
 
-- **Status:** Slice 0 built (branch `slice-0`); slice 1 next.
+- **Status:** Slices 0 and 1 built (branches `slice-0`, `slice-1`); slice 2 next.
 - **Date:** 2026-12-25
 - **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O10 settled by the owner on 2026-12-25.
 
@@ -37,28 +37,37 @@ Tests:
 
 `octopus4rust-core`, `no_std`, over hand-built bodies; nothing read from disk.
 
-- **The model**, records: `Body` (name, file, line, folder, arms, methods, whether it is a builder), `Arm` (name, the
-  trait or struct it is typed by), `Method` (name, line, public, its paths, the body's own methods it calls, whether it
-  consumes `self` or constructs, who calls it from outside), `MethodPath` (the arms it touches, each `Read` or `Write`).
+- **The model**, records: `Body` (name, file, line, arms, methods, whether it is a builder; its folder is its file's),
+  `Arm` (name, the trait or struct it is typed by), `Method` (name, line, public, its receiver -- absent, borrowed,
+  mutable, owned -- its paths, the body's own methods it calls, whether production code outside the body calls it, the
+  hand-offs left unresolved), `MethodPath` (the arms it touches, each `Read` or `Write`).
 - **`MethodMeasure`**: a method's kind -- crossing, join, pass-through, route, own -- the arms its most-writing path
   writes, its reach through the body's own calls.
 - **`BodyMeasure`**: the figures of section 6 -- arms, crossings, knot, pairs, methods and public ones, joins,
   pass-throughs, routes, exposed steps, reach -- and the pairs with the methods writing both.
 - **`CompositionRoot`**: a builder, or a body whose every method constructs or consumes `self`.
 
-Tests (`crates/core/tests/`):
+Tests (`crates/core/tests/measures/`), each named after the function its Act calls:
 
 - `kind_of_a_path_writing_two_arms_is_a_crossing`
 - `kind_of_a_dispatch_writing_one_arm_per_path_is_a_route`
+- `kind_of_a_method_calling_two_methods_each_writing_one_arm_is_a_route`
 - `kind_of_a_path_writing_one_arm_and_reading_another_is_a_join`
 - `kind_of_a_method_reaching_one_arm_through_the_body_s_calls_is_a_pass_through`
-- `knot_of_a_path_writing_three_arms_counts_two`
-- `knot_of_a_method_counts_its_most_writing_path_only`
-- `figures_of_a_body_with_no_crossing_have_a_knot_of_zero`
-- `pairs_of_a_body_name_the_methods_writing_both_arms`
-- `exposed_steps_of_a_body_count_public_methods_only_the_body_and_tests_call`
-- `reach_of_a_method_follows_the_body_s_own_calls_without_looping`
-- `is_root_of_a_builder_is_true` / `is_root_of_a_body_with_a_method_borrowing_self_is_false`
+- `kind_of_a_method_touching_no_arm_is_own`
+- `knot_of_a_path_writing_three_arms_counts_two` / `knot_of_a_method_counts_its_most_writing_path_only`
+- `written_of_a_path_writing_one_arm_twice_counts_it_once`
+- `figures_of_a_body_with_no_crossing_have_a_knot_of_zero` / `figures_of_a_body_count_every_kind_of_method`
+- `figures_of_a_body_count_as_exposed_steps_public_methods_only_the_body_calls`
+- `pairs_of_a_body_name_the_methods_writing_both_arms` / `pairs_of_a_body_are_ranked_by_how_many_methods_write_them`
+- `kinds_of_a_body_give_each_method_s_kind_in_order`
+- `of_a_method_follows_the_body_s_own_calls` / `of_methods_calling_each_other_stops_at_the_loop` /
+  `of_a_call_to_no_method_of_the_body_is_ignored` (the reach)
+- `is_root_of_a_builder_is_true` / `is_root_of_a_body_whose_methods_construct_or_consume_self_is_true` /
+  `is_root_of_a_body_with_a_method_borrowing_self_is_false` / `is_root_of_a_body_with_no_method_is_false`
+
+Who calls a method from tests only is the reader's to tell (slice 2); the core counts an exposed step as a public method
+the body calls and production code outside it does not.
 
 ## Slice 2 -- the reader and a first check
 

@@ -10,7 +10,12 @@ authors.workspace = true
 readme = "../../README.md"
 keywords = ["architecture", "refactoring", "static-analysis", "god-class", "ci"]
 categories = ["development-tools"]
+autotests = false
 
 [lib]
 name = "octopus4rust"
 path = "src/lib.rs"
+
+[[test]]
+name = "all_tests"
+path = "tests/all_tests.rs"
