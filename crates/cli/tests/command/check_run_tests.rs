@@ -168,7 +168,7 @@ fn check_of_a_body_reaching_a_threshold_refuses_it() {
     // Assert
     assert_eq!(outcome.code, 2);
     assert!(outcome.text.ends_with(
-        "  refused   crossings 1 reaches the threshold 1\noctopus4rust: 1 body read, knot 1, 1 refused\n"
+        "  refused   crossings 1 reaches the threshold 1\n  written together\n    store + log   1 method: step\n  proposals, knot after\n    P3  reaction store -> log, 1 method: step   knot 1 -> 0   design\n        files src/reactions/store_to_log.rs, src/facts_and_commands/store_fact.rs, src/facts_and_commands/log_command.rs\n    P4  split into 2 bodies: store | log   knot 1 -> 0   design\n        files src/lib_store.rs, src/lib_log.rs\noctopus4rust: 1 body read, knot 1, 1 refused\n"
     ));
 }
 
@@ -190,7 +190,7 @@ fn check_of_a_recorded_body_whose_figures_rose_refuses_it() {
     // Assert
     assert_eq!(outcome.code, 2);
     assert!(outcome.text.ends_with(
-        "  refused   crossings 1 rose from the recorded 0\n  refused   knot 1 rose from the recorded 0\noctopus4rust: 1 body read, knot 1, 1 refused\n"
+        "  refused   crossings 1 rose from the recorded 0\n  refused   knot 1 rose from the recorded 0\n  written together\n    store + log   1 method: step\n  proposals, knot after\n    P3  reaction store -> log, 1 method: step   knot 1 -> 0   design\n        files src/reactions/store_to_log.rs, src/facts_and_commands/store_fact.rs, src/facts_and_commands/log_command.rs\n    P4  split into 2 bodies: store | log   knot 1 -> 0   design\n        files src/lib_store.rs, src/lib_log.rs\noctopus4rust: 1 body read, knot 1, 1 refused\n"
     ));
 }
 

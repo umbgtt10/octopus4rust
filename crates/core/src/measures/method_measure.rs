@@ -22,6 +22,15 @@ impl<'a> MethodMeasure<'a> {
         Self { body, method }
     }
 
+    pub fn all_written(&self) -> Vec<usize> {
+        self.paths()
+            .iter()
+            .flat_map(Self::writes)
+            .collect::<BTreeSet<usize>>()
+            .into_iter()
+            .collect()
+    }
+
     pub fn kind(&self) -> MethodKind {
         if self.written().len() >= CROSSED {
             return MethodKind::Crossing;
@@ -42,6 +51,17 @@ impl<'a> MethodMeasure<'a> {
 
     pub fn knot(&self) -> usize {
         self.written().len().saturating_sub(1)
+    }
+
+    pub fn only_read(&self) -> Vec<usize> {
+        let written = self.all_written();
+        self.paths()
+            .iter()
+            .flat_map(Self::touched)
+            .filter(|arm| !written.contains(arm))
+            .collect::<BTreeSet<usize>>()
+            .into_iter()
+            .collect()
     }
 
     pub fn written(&self) -> Vec<usize> {

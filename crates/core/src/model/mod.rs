@@ -6,6 +6,7 @@ pub mod access;
 pub mod arm;
 pub mod arm_touch;
 pub mod body;
+pub mod helper_call;
 pub mod method;
 pub mod method_path;
 pub mod receiver;

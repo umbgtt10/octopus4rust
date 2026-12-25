@@ -5,6 +5,7 @@
 use octopus4rust::model::access::Access;
 use octopus4rust::model::arm::Arm;
 use octopus4rust::model::arm_touch::ArmTouch;
+use octopus4rust::model::helper_call::HelperCall;
 use octopus4rust_cli::reading::index::workspace_index::WorkspaceIndex;
 use octopus4rust_cli::reading::sources::parsed_source::ParsedSource;
 use octopus4rust_cli::reading::walking::chains::argument::Argument;
@@ -206,6 +207,11 @@ fn effect_of_a_record_handed_to_a_function_of_the_crate_follows_it() {
                 touches: vec![written(0), written(1)],
                 ..PathRun::default()
             }]),
+            helpers: vec![HelperCall {
+                callee: String::from("settle"),
+                given: vec![0, 1],
+                touched: vec![0, 1],
+            }],
             ..StepEffect::default()
         }
     );

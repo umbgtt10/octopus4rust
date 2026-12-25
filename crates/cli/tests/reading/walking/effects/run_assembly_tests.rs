@@ -4,6 +4,7 @@
 
 use octopus4rust::model::access::Access;
 use octopus4rust::model::arm_touch::ArmTouch;
+use octopus4rust::model::helper_call::HelperCall;
 use octopus4rust_cli::reading::walking::effects::path_run::PathRun;
 use octopus4rust_cli::reading::walking::effects::run_assembly::RunAssembly;
 use octopus4rust_cli::reading::walking::effects::step_effect::StepEffect;
@@ -42,6 +43,27 @@ fn added_effects_join_their_touches_and_name_each_call_once() {
         vec![String::from("helper"), String::from("other")]
     );
     assert_eq!(walked.unresolved, vec![String::from("drop")]);
+}
+
+#[test]
+fn added_effects_keep_the_helpers_each_names() {
+    // Arrange
+    let mut assembly = RunAssembly::default();
+    let helper = HelperCall {
+        callee: String::from("apply"),
+        given: vec![0, 1],
+        touched: vec![1],
+    };
+
+    // Act
+    assembly.added(StepEffect {
+        helpers: vec![helper.clone()],
+        ..StepEffect::default()
+    });
+    let walked = assembly.finished(false);
+
+    // Assert
+    assert_eq!(walked.helpers, vec![helper]);
 }
 
 #[test]
@@ -135,6 +157,7 @@ fn branched_methods_attach_after_the_touches_so_far_with_their_calls() {
         },
         calls: vec![String::from("helper")],
         unresolved: vec![String::from("drop")],
+        helpers: Vec::new(),
     }]);
     let walked = assembly.finished(false);
 
@@ -150,6 +173,30 @@ fn branched_methods_attach_after_the_touches_so_far_with_their_calls() {
     );
     assert_eq!(walked.calls, vec![String::from("helper")]);
     assert_eq!(walked.unresolved, vec![String::from("drop")]);
+}
+
+#[test]
+fn branched_methods_keep_the_helpers_each_names() {
+    // Arrange
+    let mut assembly = RunAssembly::default();
+    let helper = HelperCall {
+        callee: String::from("apply"),
+        given: vec![0, 1],
+        touched: vec![0],
+    };
+
+    // Act
+    assembly.branched(vec![
+        WalkedMethod {
+            helpers: vec![helper.clone()],
+            ..WalkedMethod::default()
+        },
+        WalkedMethod::default(),
+    ]);
+    let walked = assembly.finished(false);
+
+    // Assert
+    assert_eq!(walked.helpers, vec![helper]);
 }
 
 #[test]

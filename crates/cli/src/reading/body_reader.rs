@@ -110,6 +110,7 @@ impl<'a> BodyReader<'a> {
             calls: walked.calls,
             called_outside: self.callers.called_outside(&name, &frame.self_type),
             unresolved: walked.unresolved,
+            helpers: walked.helpers,
             name,
         }
     }

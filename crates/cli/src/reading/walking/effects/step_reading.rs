@@ -124,7 +124,14 @@ impl<'a> StepReading<'a> {
                     ..self.frame.clone()
                 };
                 match self.followed(resolved, &frame) {
-                    Some(walked) => FollowedRun::new(walked).effect(Vec::new()),
+                    Some(walked) => FollowedRun::new(walked).handed(
+                        callee.name(),
+                        arms.iter()
+                            .copied()
+                            .collect::<BTreeSet<usize>>()
+                            .into_iter()
+                            .collect(),
+                    ),
                     None => StepEffect {
                         touches: arms
                             .into_iter()

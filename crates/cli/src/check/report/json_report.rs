@@ -2,6 +2,10 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use crate::check::report::figures_report::FiguresReport;
+use crate::check::report::method_report::MethodReport;
+use crate::check::report::pair_report::PairReport;
+use crate::check::report::proposal_report::ProposalReport;
 use crate::check::report::ranked_body::RankedBody;
 use crate::check::report::refusal_report::RefusalReport;
 use serde_json::Value;
@@ -23,31 +27,35 @@ impl<'a> JsonReport<'a> {
             .iter()
             .map(|each| {
                 let figures = &each.figures;
-                json!({
+                let mut value = json!({
                     "name": each.body.name,
                     "file": each.body.file,
                     "line": each.body.line,
                     "composition_root": each.root,
-                    "figures": {
-                        "arms": figures.arms,
-                        "crossings": figures.crossings,
-                        "knot": figures.knot,
-                        "pairs": figures.pairs,
-                        "methods": figures.methods,
-                        "public": figures.public,
-                        "joins": figures.joins,
-                        "pass_throughs": figures.pass_throughs,
-                        "routes": figures.routes,
-                        "exposed_steps": figures.exposed_steps,
-                        "reach": figures.reach,
-                    },
+                    "figures": FiguresReport::new(*figures).value(),
                     "unresolved": each.unresolved,
                     "refused": each
                         .refusals
                         .iter()
                         .map(|refusal| RefusalReport::new(*refusal).value())
                         .collect::<Vec<Value>>(),
-                })
+                });
+                if !each.refusals.is_empty() {
+                    value["methods"] = (0..each.body.methods.len())
+                        .map(|index| MethodReport::new(each.body, index).value())
+                        .collect();
+                    value["pairs"] = each
+                        .pairs
+                        .iter()
+                        .map(|pair| PairReport::new(pair, each.body).value())
+                        .collect();
+                    value["proposals"] = each
+                        .proposals
+                        .iter()
+                        .map(|placed| ProposalReport::new(placed, figures.knot).value())
+                        .collect();
+                }
+                value
             })
             .collect();
         let knot: usize = ranked.iter().map(|each| each.figures.knot).sum();

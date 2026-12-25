@@ -1,6 +1,6 @@
 # octopus4rust -- plan
 
-- **Status:** Slices 0 to 3 built (branches `slice-0` to `slice-3`); slice 4 next.
+- **Status:** Slices 0 to 4 built (branches `slice-0` to `slice-4`); slice 5 next.
 - **Date:** 2026-12-25
 - **Design:** [`DESIGN.md`](DESIGN.md), decisions O1 to O11 settled by the owner on 2026-12-25.
 
@@ -114,7 +114,7 @@ and the fixture's run exiting 2 with each refusal named.
 
 As built: the core's `verdict/` holds `Thresholds`, `Figure`, `Refusal` (reached, or risen), `RecordedBody`, `Baseline`,
 `Judge`, and `Recording`, which picks the bodies `--write-baseline` records. The shell reads the configuration
-(`settings/`, through a `SettingsStore`) and the baseline (`baseline/`) beside the manifest; the reader takes the
+(in `workspace/`, through a `SettingsStore`) and the baseline (`check/baseline/`) beside the manifest; the reader takes the
 configuration's scope, leaving its excluded files out and taking its `[arms]` traits as written or read; `BodyRanking`
 judges each body, a body named in `composition_roots` counting as a root, and both reports draw on its ranking. The
 fixture gained `at-threshold`, refused at exactly 6 crossings, and `recorded-risen`, recorded in
@@ -133,6 +133,20 @@ Tests include `propose_for_a_frequent_pair_names_a_reaction_in_the_direction_of_
 `propose_for_arms_in_two_groups_splits_the_body`, `propose_for_arms_in_one_group_says_no_split_helps`,
 `place_of_more_reactions_than_a_folder_holds_groups_them_by_arm`, and the after-figures of each equal to measuring the
 edited body.
+
+As built: the core's `edits/` applies `Edit`s -- a method moved, an arm handed out, a reaction named, a body split, a
+hand-off narrowed -- through `BodyEditor`, each edit applied after a split to the parts that know its names and refused
+only when none does; `proposals/` holds a finder per proposal (`ReaderOffers`, `PassThroughOffers`, `ReactionOffers`,
+`SplitOffers`, `NarrowingOffers`, `ExposedStepOffers`), the `Proposer` that scores and ranks them, and the `Placement`,
+`FolderCount` and `LimitCheck` that place what they create. The finders' tests carry the plan's names with the method
+their Act calls -- `offers_for_a_frequent_pair_name_a_reaction_in_the_direction_of_the_calls` and the rest --, the
+placement's `placed_of_more_reactions_than_a_folder_holds_groups_them_by_arm`, and `propose_carries_the_figures_of_each_edited_body`
+checks every after-figure against measuring the edited bodies. P5 needed the model to keep each method's hand-offs: the
+reader records a `HelperCall` -- callee, arms given, arms touched -- for each hand-off it follows, and the figures gained
+`wide hand-offs`, reported and never refused. The reader hands the paths of the files it read beside the bodies;
+`BodyRanking` gives a refused body its pairs and its proposals placed, and both reports show them. The fixture's
+`at-threshold` body is refused with a reaction in each direction and the plain negative of P4, ranked, its first
+reaction's files named.
 
 ## Slice 5 -- what-if
 

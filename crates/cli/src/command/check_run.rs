@@ -16,6 +16,8 @@ use crate::workspace::config_reading::ConfigReading;
 use crate::workspace::settings_store::SettingsStore;
 use crate::workspace::workspace_reader::WorkspaceReader;
 use octopus4rust::model::body::Body;
+use octopus4rust::proposals::placement::Placement;
+use octopus4rust::proposals::placement_limits::PlacementLimits;
 use octopus4rust::verdict::baseline::Baseline;
 use octopus4rust::verdict::judge::Judge;
 use octopus4rust::verdict::recording::Recording;
@@ -47,14 +49,23 @@ impl CheckRun {
     fn outcome(&self, invocation: &Invocation) -> Result<Outcome, RunFailure> {
         let folder = invocation.manifest.parent().unwrap_or(Path::new(""));
         let config = ConfigReading::new(self.settings.text(&folder.join(CONFIG))?).config()?;
-        let bodies = self.reader.read(&invocation.manifest, &config.scope)?;
+        let read = self.reader.read(&invocation.manifest, &config.scope)?;
+        let bodies = read.bodies;
+        let placement = Placement::new(
+            &read.files,
+            PlacementLimits {
+                files: config.max_files,
+                subfolders: config.max_subfolders,
+            },
+        );
         if invocation.write_baseline {
-            return self.recorded(&folder.join(BASELINE), &bodies, &config);
+            return self.recorded(&folder.join(BASELINE), &bodies, &config, &placement);
         }
         let baseline =
             BaselineReading::new(self.settings.text(&folder.join(BASELINE))?).baseline()?;
         let judge = Judge::new(config.thresholds, &baseline);
-        let ranked = BodyRanking::new(&bodies, &judge, &config.composition_roots).ranked();
+        let ranked =
+            BodyRanking::new(&bodies, &judge, &config.composition_roots, &placement).ranked();
         Ok(Outcome {
             code: match ranked.iter().any(|each| !each.refusals.is_empty()) {
                 true => REFUSED,
@@ -72,12 +83,13 @@ impl CheckRun {
         file: &Path,
         bodies: &[Body],
         config: &Config,
+        placement: &Placement,
     ) -> Result<Outcome, RunFailure> {
         let unrecorded = Baseline::default();
         let judge = Judge::new(config.thresholds, &unrecorded);
         let recording = Recording::new(config.thresholds);
         let baseline = Baseline {
-            bodies: BodyRanking::new(bodies, &judge, &config.composition_roots)
+            bodies: BodyRanking::new(bodies, &judge, &config.composition_roots, placement)
                 .ranked()
                 .iter()
                 .filter_map(|each| recording.recorded(each.body, &each.figures, each.root))

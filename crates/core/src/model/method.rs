@@ -2,6 +2,7 @@
 // Licensed under the MIT License
 // SPDX-License-Identifier: MIT
 
+use crate::model::helper_call::HelperCall;
 use crate::model::method_path::MethodPath;
 use crate::model::receiver::Receiver;
 use alloc::string::String;
@@ -17,4 +18,5 @@ pub struct Method {
     pub calls: Vec<String>,
     pub called_outside: bool,
     pub unresolved: Vec<String>,
+    pub helpers: Vec<HelperCall>,
 }

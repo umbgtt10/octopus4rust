@@ -189,7 +189,8 @@ fn read_of_a_workspace_gives_the_bodies_of_every_member_with_their_files() {
     // Act
     let bodies = reader
         .read(Path::new("/w/Cargo.toml"), &ReadingScope::default())
-        .expect("the workspace reads");
+        .expect("the workspace reads")
+        .bodies;
 
     // Assert
     let places: Vec<(String, String, usize)> = bodies
@@ -202,6 +203,37 @@ fn read_of_a_workspace_gives_the_bodies_of_every_member_with_their_files() {
             (String::from("Hub"), String::from("one/src/lib.rs"), 1),
             (String::from("Other"), String::from("two/src/lib.rs"), 1),
         ]
+    );
+}
+
+#[test]
+fn read_of_a_workspace_lists_every_source_file_read_less_those_excluded() {
+    // Arrange
+    let reader = reader(&[
+        ("/w/one/src/lib.rs", "pub mod store;"),
+        (
+            "/w/one/src/store.rs",
+            "pub trait Store { fn get(&self) -> u32; }",
+        ),
+        ("/w/two/src/lib.rs", "pub struct Plain;"),
+    ]);
+    let scope = ReadingScope {
+        exclude: vec![String::from("two/")],
+        ..ReadingScope::default()
+    };
+
+    // Act
+    let files = reader
+        .read(Path::new("/w/Cargo.toml"), &scope)
+        .map(|read| read.files);
+
+    // Assert
+    assert_eq!(
+        files,
+        Ok(vec![
+            String::from("one/src/lib.rs"),
+            String::from("one/src/store.rs")
+        ])
     );
 }
 
@@ -274,7 +306,8 @@ fn read_with_a_folder_excluded_leaves_its_files_out() {
     // Act
     let bodies = reader
         .read(Path::new("/w/Cargo.toml"), &scope)
-        .expect("the workspace reads");
+        .expect("the workspace reads")
+        .bodies;
 
     // Assert
     let names: Vec<String> = bodies.into_iter().map(|body| body.name).collect();
@@ -296,7 +329,8 @@ fn read_with_a_trait_taken_as_read_reads_it_whatever_its_receivers() {
     // Act
     let bodies = reader
         .read(Path::new("/w/Cargo.toml"), &scope)
-        .expect("the workspace reads");
+        .expect("the workspace reads")
+        .bodies;
 
     // Assert
     let touches: Vec<Vec<ArmTouch>> = bodies

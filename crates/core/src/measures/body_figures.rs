@@ -14,5 +14,6 @@ pub struct BodyFigures {
     pub pass_throughs: usize,
     pub routes: usize,
     pub exposed_steps: usize,
+    pub wide_hand_offs: usize,
     pub reach: usize,
 }

@@ -6,6 +6,7 @@ use octopus4rust::model::access::Access;
 use octopus4rust::model::arm::Arm;
 use octopus4rust::model::arm_touch::ArmTouch;
 use octopus4rust::model::body::Body;
+use octopus4rust::model::helper_call::HelperCall;
 use octopus4rust::model::method::Method;
 use octopus4rust::model::method_path::MethodPath;
 use octopus4rust::model::receiver::Receiver;
@@ -56,6 +57,7 @@ fn method(name: &str, line: usize, public: bool, receiver: Receiver) -> Method {
         calls: Vec::new(),
         called_outside: false,
         unresolved: Vec::new(),
+        helpers: Vec::new(),
     }
 }
 
@@ -134,4 +136,34 @@ fn bodies_of_a_crate_mark_a_builder() {
 
     // Assert
     assert!(builder.builder);
+}
+
+#[test]
+fn bodies_of_a_crate_name_each_helper_a_method_hands_its_arms_to() {
+    // Arrange
+    let text = r"pub trait Store { fn put(&mut self, value: u32); }
+pub trait Clock { fn tick(&mut self); }
+pub struct Parts { pub store: Box<dyn Store>, pub clock: Box<dyn Clock> }
+pub struct Hub { parts: Parts }
+impl Hub { pub fn settle(&mut self) { apply(&mut self.parts); } }
+fn apply(parts: &mut Parts) { parts.store.put(1); }
+";
+
+    // Act
+    let bodies = bodies_of(text);
+
+    // Assert
+    let helpers: Vec<Vec<HelperCall>> = bodies
+        .into_iter()
+        .flat_map(|body| body.methods)
+        .map(|method| method.helpers)
+        .collect();
+    assert_eq!(
+        helpers,
+        vec![vec![HelperCall {
+            callee: String::from("apply"),
+            given: vec![0, 1],
+            touched: vec![0],
+        }]]
+    );
 }

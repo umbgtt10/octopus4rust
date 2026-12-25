@@ -91,7 +91,9 @@ With syn, from each member's `src/`, under every `cfg`, as mudball4rust reads
   followed into the callee as a hand-off is, so that a crossing split across the body's own methods is still one (O11);
 - **hand-offs:** a record, or several arms, passed to a function or a method of the same crate is followed into it, and
   the method is credited with the arms the callee touches. A callee outside the crate counts as touching everything it
-  is given, and the report names it as unresolved.
+  is given, and the report names it as unresolved. Each hand-off followed is recorded on the method that
+  makes it -- the callee, the arms given and the arms its run touches -- so that P5 can name what a helper is given and
+  never uses; one made inside a callee stays with the callee.
 
 Macros are not expanded; their arguments are read as expressions where they parse as such. The tests under `tests/`
 are never judged -- a test double may hold many arms -- and are read only to find who calls what, for the exposed steps.
@@ -109,6 +111,7 @@ Per body:
 | `methods` | the methods, inherent and of traits; how many are public |
 | `joins`, `pass-throughs`, `routes`, `exposed steps` | the other kinds of method, counted |
 | `reach` | the most arms one method reaches through the body's own calls |
+| `wide hand-offs` | the hand-offs followed that give a helper arms its run never touches: what P5 narrows |
 
 The knot is the figure a change must not raise. It is zero in the shape of section 10 however many arms and rules a
 body has, and grows by one for each arm a method writes beyond its first. A crossing in a method the body calls counts
@@ -183,6 +186,20 @@ node/src/hub.rs:24  Hub  refused
 ```
 
 `--json` gives the same, for a coding agent.
+
+As built (slice 4): the text gives a refused body's pairs, each with the methods writing both, and its proposals, five
+of each at most and a line counting the rest; a pair names its methods rather than their `file:line`, since a method's
+model holds its line and not its file, which an `impl` block elsewhere would make wrong. The JSON gives every one, and
+the methods besides, each with its kind, the arms it writes and reads, its reach and its line. Each proposal states the
+knot before and after and the figures of every body it leaves, computed by applying its edits to the model; proposals
+are ranked by how far they lower the knot, then by their number. A proposal moving a method onto an arm, handing an arm
+out, narrowing a hand-off or testing through an arm creates no file; P5 leaves the knot as it was and lowers `wide
+hand-offs`. Placement, as built: a reaction is `<from>_to_<to>.rs` in a `reactions/` folder beside the body, its fact
+`<from>_fact.rs` and its command `<to>_command.rs` in a `facts_and_commands/` folder beside it, a fact or command already
+there reused; once `reactions/` holds as many files as `[placement]` allows, a new reaction goes into a folder named
+after the arm it listens to. A view is `<stem>_view.rs` beside the body, a split's parts `<stem>_<first arm>.rs` beside
+it, the arm named by its field. Every folder a proposal's files would touch is counted from the source files read; a
+proposal that would pass a limit is still offered and says so, rather than placed somewhere the rules never named.
 
 ## 9. What-if
 
@@ -382,7 +399,8 @@ The family's shape: a technology-free core and a shell.
   edits, the baseline and its comparison. Plain data in, verdicts out.
 - **`cargo-octopus4rust`** (library `octopus4rust_cli`), the shell: the command line, `check` and `what-if`; the members
   from `cargo metadata`; the syn reader; configuration (TOML), baseline (JSON); the ranking of the bodies judged, and the
-  text and JSON reports drawn from it; its gates through serge4rust.
+  text and JSON reports drawn from it; its gates through serge4rust. The placement is the core's, reckoned from the paths
+  of the source files read, which the reader hands over beside the bodies.
 - **`validation/`** runs the built subcommand over `fixture/`, a workspace of its own with one case each: a clean body; a
   crossing path; a dispatch, which is a route; a record of arms; an aliased and a destructured record; a hand-off
   followed and one unresolved; a reader with interior mutability; a composition root; an exposed step; a body refused at
