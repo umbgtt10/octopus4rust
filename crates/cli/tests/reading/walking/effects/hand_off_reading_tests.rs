@@ -32,6 +32,15 @@ fn read(arguments: &[Argument]) -> HandOff {
 }
 
 #[test]
+fn read_of_a_record_lent_by_shared_borrow_borrows_every_arm_below_it() {
+    // Arrange & Act
+    let hand_off = read(&[argument(Some(&["parts"]), true)]);
+
+    // Assert
+    assert_eq!(hand_off, HandOff::Borrowed(vec![0, 1]));
+}
+
+#[test]
 fn read_of_a_record_shares_every_arm_below_it() {
     // Arrange & Act
     let hand_off = read(&[argument(Some(&["parts"]), false)]);
@@ -77,6 +86,18 @@ fn read_of_one_arm_lent_otherwise_writes_it() {
             access: Access::Write
         })
     );
+}
+
+#[test]
+fn read_of_two_arms_lent_by_shared_borrow_borrows_them() {
+    // Arrange & Act
+    let hand_off = read(&[
+        argument(Some(&["log"]), true),
+        argument(Some(&["parts", "store"]), true),
+    ]);
+
+    // Assert
+    assert_eq!(hand_off, HandOff::Borrowed(vec![2, 0]));
 }
 
 #[test]

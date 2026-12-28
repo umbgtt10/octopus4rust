@@ -41,6 +41,22 @@ impl<'a> AccessReading<'a> {
         }
     }
 
+    pub fn borrowed(&self, contract: &str) -> Access {
+        if let Some(taken) = self.index.taken(contract) {
+            return taken;
+        }
+        let known = self.index.trait_named(contract).is_some()
+            || self.index.struct_named(contract, self.member).is_some();
+        if !known
+            || self.index.interior(contract)
+            || self.outside_supertrait(contract, &BTreeSet::new())
+        {
+            Access::Write
+        } else {
+            Access::Read
+        }
+    }
+
     fn by_receiver(&self, receiver: Receiver, contract: &str) -> Access {
         match receiver {
             Receiver::Borrowed if self.index.interior(contract) => Access::Write,

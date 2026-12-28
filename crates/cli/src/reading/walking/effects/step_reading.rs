@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 use crate::reading::index::workspace_index::WorkspaceIndex;
+use crate::reading::types::access_reading::AccessReading;
 use crate::reading::walking::chains::argument::Argument;
 use crate::reading::walking::effects::arm_touching::ArmTouching;
 use crate::reading::walking::effects::body_frame::BodyFrame;
@@ -100,6 +101,45 @@ impl<'a> StepReading<'a> {
         Some(StepReading::new(self.index, frame, self.depth + 1).read(&run))
     }
 
+    fn given(
+        &self,
+        callee: &Callee,
+        arguments: &[Argument],
+        arms: Vec<usize>,
+        unresolved: impl Fn(usize) -> Access,
+    ) -> StepEffect {
+        let given: Vec<Option<Vec<String>>> = arguments
+            .iter()
+            .map(|argument| argument.chain.clone())
+            .collect();
+        let resolved = HandOffResolver::new(self.index, self.frame.member).resolve(callee, &given);
+        let frame = BodyFrame {
+            own: BTreeSet::new(),
+            ..self.frame.clone()
+        };
+        match self.followed(resolved, &frame) {
+            Some(walked) => FollowedRun::new(walked).handed(
+                callee.name(),
+                arms.iter()
+                    .copied()
+                    .collect::<BTreeSet<usize>>()
+                    .into_iter()
+                    .collect(),
+            ),
+            None => StepEffect {
+                touches: arms
+                    .into_iter()
+                    .map(|arm| ArmTouch {
+                        arm,
+                        access: unresolved(arm),
+                    })
+                    .collect(),
+                unresolved: vec![callee.name()],
+                ..StepEffect::default()
+            },
+        }
+    }
+
     fn handed(
         &self,
         callee: &Callee,
@@ -112,38 +152,12 @@ impl<'a> StepReading<'a> {
                 touches: vec![touch],
                 ..StepEffect::default()
             },
-            HandOff::Shared(arms) => {
-                let given: Vec<Option<Vec<String>>> = arguments
-                    .iter()
-                    .map(|argument| argument.chain.clone())
-                    .collect();
-                let resolved =
-                    HandOffResolver::new(self.index, self.frame.member).resolve(callee, &given);
-                let frame = BodyFrame {
-                    own: BTreeSet::new(),
-                    ..self.frame.clone()
-                };
-                match self.followed(resolved, &frame) {
-                    Some(walked) => FollowedRun::new(walked).handed(
-                        callee.name(),
-                        arms.iter()
-                            .copied()
-                            .collect::<BTreeSet<usize>>()
-                            .into_iter()
-                            .collect(),
-                    ),
-                    None => StepEffect {
-                        touches: arms
-                            .into_iter()
-                            .map(|arm| ArmTouch {
-                                arm,
-                                access: Access::Write,
-                            })
-                            .collect(),
-                        unresolved: vec![callee.name()],
-                        ..StepEffect::default()
-                    },
-                }
+            HandOff::Shared(arms) => self.given(callee, arguments, arms, |_| Access::Write),
+            HandOff::Borrowed(arms) => {
+                let reading = AccessReading::new(self.index, self.frame.member);
+                self.given(callee, arguments, arms, |arm| {
+                    reading.borrowed(&self.frame.arms[arm].contract)
+                })
             }
         };
         StepEffect {

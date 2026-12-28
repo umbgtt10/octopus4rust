@@ -128,3 +128,46 @@ fn access_of_an_outside_trait_writes() {
     // Assert
     assert_eq!(access, Access::Write);
 }
+
+#[test]
+fn borrowed_of_a_trait_or_object_with_no_interior_mutability_reads() {
+    // Arrange
+    let index = index();
+    let reading = AccessReading::new(&index, 0);
+
+    // Act
+    let accesses = [reading.borrowed("Store"), reading.borrowed("Engine")];
+
+    // Assert
+    assert_eq!(accesses, [Access::Read, Access::Read]);
+}
+
+#[test]
+fn borrowed_of_a_trait_taken_as_written_or_read_is_that_access() {
+    // Arrange
+    let index = index().with_taken(&[String::from("Store")], &[String::from("Fn")]);
+    let reading = AccessReading::new(&index, 0);
+
+    // Act
+    let accesses = [reading.borrowed("Store"), reading.borrowed("Fn")];
+
+    // Assert
+    assert_eq!(accesses, [Access::Write, Access::Read]);
+}
+
+#[test]
+fn borrowed_of_an_interior_mutable_trait_an_outside_supertrait_or_an_outside_type_writes() {
+    // Arrange
+    let index = index();
+    let reading = AccessReading::new(&index, 0);
+
+    // Act
+    let accesses = [
+        reading.borrowed("Shared"),
+        reading.borrowed("Listed"),
+        reading.borrowed("Fn"),
+    ];
+
+    // Assert
+    assert_eq!(accesses, [Access::Write, Access::Write, Access::Write]);
+}

@@ -55,6 +55,37 @@ fn arguments_of_a_call_give_each_its_chain_and_whether_it_is_lent_shared() {
 }
 
 #[test]
+fn arguments_of_a_call_lent_through_as_ref_or_as_deref_are_shared() {
+    // Arrange
+    let scope: BTreeMap<String, Vec<String>> = BTreeMap::from([(String::from("self"), Vec::new())]);
+    let call: ExprCall =
+        parse_str("settle(self.log.as_ref(), self.parts.as_deref(), self.log.as_mut())")
+            .expect("the call parses");
+
+    // Act
+    let arguments = ChainResolver::new(&scope).arguments(&call.args);
+
+    // Assert
+    assert_eq!(
+        arguments,
+        vec![
+            Argument {
+                chain: names(&["log"]),
+                shared: true
+            },
+            Argument {
+                chain: names(&["parts"]),
+                shared: true
+            },
+            Argument {
+                chain: names(&["log"]),
+                shared: false
+            },
+        ]
+    );
+}
+
+#[test]
 fn chain_of_a_call_that_is_no_unwrapping_is_none() {
     // Arrange & Act
     let chain = chain("self.store.get()");

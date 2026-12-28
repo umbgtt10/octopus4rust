@@ -26,6 +26,8 @@ const UNWRAPPING: [&str; 13] = [
     "unwrap",
 ];
 
+const SHARED_LENDING: [&str; 2] = ["as_deref", "as_ref"];
+
 pub struct ChainResolver<'a> {
     scope: &'a BTreeMap<String, Vec<String>>,
 }
@@ -40,7 +42,7 @@ impl<'a> ChainResolver<'a> {
             .iter()
             .map(|argument| Argument {
                 chain: self.chain(argument),
-                shared: matches!(argument, Expr::Reference(reference) if reference.mutability.is_none()),
+                shared: self.shared(argument),
             })
             .collect()
     }
@@ -66,6 +68,14 @@ impl<'a> ChainResolver<'a> {
                 self.chain(&call.receiver)
             }
             _ => None,
+        }
+    }
+
+    fn shared(&self, argument: &Expr) -> bool {
+        match argument {
+            Expr::Reference(reference) => reference.mutability.is_none(),
+            Expr::MethodCall(call) => SHARED_LENDING.contains(&call.method.to_string().as_str()),
+            _ => false,
         }
     }
 }
