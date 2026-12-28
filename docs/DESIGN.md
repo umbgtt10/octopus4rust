@@ -70,7 +70,7 @@ quality justifies a slight loss of performance in the long run.
 | **arm** | a collaborator the body holds: a field typed by a trait -- `Box<dyn T>`, `Rc<dyn T>`, `Arc<dyn T>`, `&dyn T`, a type parameter bounded by a trait -- or a struct of the workspace that has behaviour and itself holds arms |
 | **record** | a struct of public fields and derives, with no behaviour. An arm in a record counts for itself: a record bundling eight arms gives its holder eight, not one. A record is never judged itself |
 | **state** | every other field: data the body owns |
-| **written, read** | an arm is written by a call taking `&mut self` or `self`, read by one taking `&self`. A trait whose implementations in the workspace hold a `Cell`, a `RefCell`, a lock or an atomic is written whatever its receivers say; a trait from outside the workspace is taken as written |
+| **written, read** | an arm is written by a call taking `&mut self` or `self`, read by one taking `&self`. A trait whose implementations in the workspace hold a `Cell`, a `RefCell`, a lock or an atomic is written whatever its receivers say; a trait from outside the workspace is taken as written. An arm lent by shared borrow -- `&x`, `x.as_ref()`, `x.as_deref()` -- can be called only through `&self`: it is read, unless its trait is written whatever its receivers, as above, or comes from outside the workspace |
 | **path** | a straight run through a method's body. Each arm of a `match` and each branch of an `if` begins a path of its own; a call to the body's own method, or a hand-off followed, takes in the callee's run -- joined to the path when the callee has one path, a branch for each of its paths when it has several |
 | **crossing** | a path writing two arms or more |
 | **join** | a path touching two arms or more and writing at most one: a query combining several, or one write and its notifications |
@@ -90,8 +90,9 @@ With syn, from each member's `src/`, under every `cfg`, as mudball4rust reads
   made on an arm, split into paths at every `match` arm and `if` branch; the calls to the body's own methods, each
   followed into the callee as a hand-off is, so that a crossing split across the body's own methods is still one (O11);
 - **hand-offs:** a record, or several arms, passed to a function or a method of the same crate is followed into it, and
-  the method is credited with the arms the callee touches. A callee outside the crate counts as touching everything it
-  is given, and the report names it as unresolved. Each hand-off followed is recorded on the method that
+  the method is credited with the arms the callee touches. A callee outside the crate, or one the reader cannot follow,
+  counts as touching everything it is given, and the report names it as unresolved: it writes what it is given, unless
+  every arm was lent by shared borrow, when each is touched as a shared borrow touches it (section 4). Each hand-off followed is recorded on the method that
   makes it -- the callee, the arms given and the arms its run touches -- so that P5 can name what a helper is given and
   never uses; one made inside a callee stays with the callee.
 
@@ -432,7 +433,7 @@ Settled by the owner on 2026-12-25, each as recommended.
 | O6 | composition roots | exempt from `crossings`, not from the knot | judged like any body |
 | O7 | the baseline | a ratchet: a recorded figure may fall, never rise; re-recorded lower at the owner's word | thresholds only, no baseline: every octopus refused from the first run |
 | O8 | exposed steps | reported, not refused | refused above a threshold |
-| O9 | hand-offs | followed within the crate; an unresolved one counts as touching everything it is given, and is named | never followed |
+| O9 | hand-offs | followed within the crate; an unresolved one counts as touching everything it is given -- written, unless lent by shared borrow -- and is named | never followed |
 | O10 | the gate | in serge4rust, after shuck4rust and before mudball4rust; the commit message's scores stay grip and braintax | the knot added to the commit message's scores |
 | O11 | the body's own calls | followed into the callee as a hand-off is, to the same depth, a callee of one path joined to the caller's and one of several branching it; the knot still summed over every method | own calls feeding `reach` alone, a crossing split across the body's own methods passing; the knot over entry methods alone |
 
@@ -442,6 +443,11 @@ The details slices 1 to 5 settled as they were built were approved by the owner 
 recorded on the method that makes it, and the `wide hand-offs` figure P5 lowers (sections 5 and 6); a pair naming its
 methods rather than their lines, and where a proposal's files go (section 8); every `what-if` edit naming its body, a
 shared name written `Body@<file>`, `--move-method` without `--to`, and `what-if` never exiting 2 (section 9).
+
+0.1.1, at the owner's word (2026-12-28): a body handing its record to a read-only view the reader could not follow was
+credited with writing every arm of the record, and an arm lent through `as_ref` was taken as lent mutably, so collaborators
+whose traits take `&self` alone were counted written. Both now read as the shared borrows they are (sections 4 and 5).
+Neither change can raise a figure: each turns a write into a read, or leaves it.
 
 ## 16. How it is built
 

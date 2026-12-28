@@ -9,4 +9,5 @@ pub enum HandOff {
     Nothing,
     Lent(ArmTouch),
     Shared(Vec<usize>),
+    Borrowed(Vec<usize>),
 }

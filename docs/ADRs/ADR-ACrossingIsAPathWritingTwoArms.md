@@ -46,3 +46,11 @@ first run).
 - **The knot over entry methods alone**, those no other method of the body calls: each crossing counted once, but a
   hub funnelling everything through one handler scores the handler alone -- 3 for protocol A's hub.
 - **Receivers alone:** a door holding a `RefCell` behind `&self` would pass for a reader while changing state.
+
+## Amendment (0.1.1, 2026-12-28)
+
+A shared borrow is a read. An arm lent as `&x`, `x.as_ref()` or `x.as_deref()` can be called only through `&self`, so
+lending it so reads it -- unless its trait is written whatever its receivers (interior mutability in a workspace
+implementation, a supertrait from outside the workspace) or is itself from outside the workspace. Until 0.1.1 the
+`as_ref` and `as_deref` forms were taken as lending mutably, which counted collaborators whose traits take `&self` alone
+as written and made crossings of paths that write one arm.

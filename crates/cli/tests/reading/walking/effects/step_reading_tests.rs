@@ -218,6 +218,41 @@ fn effect_of_a_record_handed_to_a_function_of_the_crate_follows_it() {
 }
 
 #[test]
+fn effect_of_a_record_lent_by_shared_borrow_outside_reads_its_arms_and_names_the_callee() {
+    // Arrange
+    let index = index();
+    let frame = frame();
+
+    // Act
+    let effect = StepReading::new(&index, &frame, 0).effect(&Step::Call {
+        segments: names(&["external", "settle"]),
+        arguments: vec![Argument {
+            chain: Some(names(&["parts"])),
+            shared: true,
+        }],
+    });
+
+    // Assert
+    assert_eq!(
+        effect,
+        StepEffect {
+            touches: vec![
+                ArmTouch {
+                    arm: 0,
+                    access: Access::Read
+                },
+                ArmTouch {
+                    arm: 1,
+                    access: Access::Read
+                }
+            ],
+            unresolved: vec![String::from("external::settle")],
+            ..StepEffect::default()
+        }
+    );
+}
+
+#[test]
 fn read_of_a_run_attaches_its_branches_after_the_touches_of_the_steps_before() {
     // Arrange
     let index = index();

@@ -32,3 +32,10 @@ named in the report as unresolved. Macros are not expanded; their arguments are 
 
 - **rust-analyzer's index:** exact where the code re-exports, which the family's does not, and slow everywhere.
 - **Regular expressions,** as the design's probe used: blind to paths, destructuring and nested calls.
+
+## Amendment (0.1.1, 2026-12-28)
+
+An unresolved hand-off -- a callee outside the crate, or one the reader cannot follow -- still counts as touching
+everything it is given, but no longer as writing all of it when every arm was lent by shared borrow: each is then touched
+as a shared borrow touches it. A read-only view built over a body's whole record, which the reader did not follow, had
+credited every method building one with writing every arm of the record.

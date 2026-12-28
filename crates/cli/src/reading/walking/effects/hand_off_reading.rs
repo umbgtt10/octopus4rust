@@ -51,6 +51,13 @@ impl<'a> HandOffReading<'a> {
                     access: if shared { Access::Read } else { Access::Write },
                 })
             }
+            _ if kinds
+                .iter()
+                .filter(|(_, kind)| !matches!(kind, ChainKind::Neither))
+                .all(|(argument, _)| argument.shared) =>
+            {
+                HandOff::Borrowed(handed)
+            }
             _ => HandOff::Shared(handed),
         }
     }
