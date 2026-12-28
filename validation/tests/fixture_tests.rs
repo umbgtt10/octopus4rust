@@ -8,7 +8,7 @@ use serde_json::json;
 use std::path::Path;
 use validation::fixture::Fixture;
 
-const CASES: [&str; 12] = [
+const CASES: [&str; 13] = [
     "aliased-record",
     "at-threshold",
     "builder-root",
@@ -21,6 +21,7 @@ const CASES: [&str; 12] = [
     "record-of-arms",
     "recorded-risen",
     "split-crossing",
+    "stepped-dispatch",
 ];
 
 fn body(report: &Value, case: &str, name: &str) -> Value {
@@ -281,6 +282,16 @@ fn run_over_hand_offs_follows_one_and_names_the_other_unresolved() {
 }
 
 #[test]
+fn run_over_steps_handed_on_in_one_call_finds_each_a_crossing() {
+    // Arrange & Act
+    let machine = body(&report(), "stepped-dispatch", "Machine");
+
+    // Assert
+    let figures = ["arms", "crossings", "knot", "routes"].map(|name| figure(&machine, name));
+    assert_eq!(figures, [2, 5, 5, 1]);
+}
+
+#[test]
 fn run_over_the_fixture_as_text_names_the_bodies_refused_and_fails() {
     // Arrange
     let fixture = fixture();
@@ -330,6 +341,7 @@ fn run_over_the_fixture_reads_every_body_and_no_record() {
             "record-of-arms/src/lib.rs Hub",
             "recorded-risen/src/lib.rs Hub",
             "split-crossing/src/lib.rs Ledger",
+            "stepped-dispatch/src/lib.rs Machine",
         ]
     );
 }

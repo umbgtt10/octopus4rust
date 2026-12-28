@@ -89,6 +89,10 @@ With syn, from each member's `src/`, under every `cfg`, as mudball4rust reads
 - in each method: the paths from `self` to an arm -- through records, `let` aliases and destructuring -- and each call
   made on an arm, split into paths at every `match` arm and `if` branch; the calls to the body's own methods, each
   followed into the callee as a hand-off is, so that a crossing split across the body's own methods is still one (O11);
+  a path goes on through every branch point after the one that opened it, taking a branch of each, so that two steps
+  in sequence meet on it; and only the widest paths are kept -- a path whose touches all lie in another adds no arm, no
+  pair and no write to any figure, and dropping it keeps the reading polynomial however many branch points follow one
+  another;
 - **hand-offs:** a record, or several arms, passed to a function or a method of the same crate is followed into it, and
   the method is credited with the arms the callee touches. A callee outside the crate, or one the reader cannot follow,
   counts as touching everything it is given, and the report names it as unresolved: it writes what it is given, unless
@@ -470,3 +474,7 @@ Slice by slice, each test first, under the family's gates from the first slice a
 - Groups of arms found by more than connected components over the pairs above a weight; a community algorithm later,
   if P4 needs one.
 - An enum of collaborators counted as its variants rather than as one arm.
+- A loop read for more than one turn: its body is walked once, so a crossing that needs two turns -- a command written
+  to one arm in one turn and to another in the next -- is seen only when both writes lie in the one turn read.
+- The order of first writes on every path: the reaction offers and the reaction what-if read it on the widest paths
+  kept, so an order seen only on a path dropped as lying within another is not seen.

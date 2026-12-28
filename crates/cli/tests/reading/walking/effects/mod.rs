@@ -11,3 +11,4 @@ mod own_calls_tests;
 mod run_assembly_tests;
 mod run_paths_tests;
 mod step_reading_tests;
+mod ways_tests;
