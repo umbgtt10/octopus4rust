@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.1.2] - 2026-12-29
+
+Two steps in sequence meet on one path. The design's section 10 says a method
+stepping one arm and handing the commands to another in the same call writes
+two arms on one path; the reader took, for each path, one branch of one branch
+point, with every straight touch first, so two matches in a row -- or an own
+call of several paths followed by another -- never met on a path, and such a
+method read as a join. Figures can only rise with this release: a path it reads
+is one the design already counted.
+
+### Fixed
+
+- **A path goes on through every branch point after the one that opened it,**
+  taking a branch of each, its touches in program order. A step then a
+  dispatch, two steps, or a step call over two arms each read as the crossing
+  they are; a dispatch handing each case to one arm stays a route.
+- **Only the widest paths are kept.** A path whose touches -- arm and access --
+  all lie in another is dropped once it has exited or the other still goes on;
+  it adds no arm, no pair and no write to any figure, and dropping it keeps the
+  reading polynomial however many branch points follow one another. Forty
+  two-way branch points in a row over three arms read at once.
+
+### Changed
+
+- The reaction offers and the reaction what-if read the order of first writes
+  on the widest paths kept, so an order seen only on a path dropped as lying
+  within another is not seen. No figure and no refusal depends on it.
+- Measured on 19 workspaces before release: six bodies' figures rise and none
+  falls; three of them rise above their recorded baselines, the largest knot
+  from 62 to 99. A baseline recorded by 0.1.1 may need recording again, with
+  its cause: the code did not change, the reading did.
+- The design says how paths are read, and lists two points not in this
+  release: a loop read for one turn only, and the order of first writes on
+  every path. `ADR-ACrossingIsAPathWritingTwoArms` carries an amendment.
+
 ## [0.1.1] - 2026-12-28
 
 An arm lent by shared borrow reads as the read it is. Two readings counted

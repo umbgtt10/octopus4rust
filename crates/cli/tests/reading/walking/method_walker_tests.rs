@@ -216,7 +216,7 @@ fn walk_of_a_match_guard_touches_its_arms_on_its_case_s_path() {
     let paths = paths_of("guarded");
 
     // Assert
-    assert_eq!(paths, vec![path(&[(2, R), (0, W)]), path(&[])]);
+    assert_eq!(paths, vec![path(&[(2, R), (0, W)])]);
 }
 
 #[test]
@@ -262,7 +262,7 @@ fn walk_of_a_record_handed_to_a_function_returning_early_joins_each_of_its_paths
     // Assert
     assert_eq!(
         paths,
-        vec![path(&[(2, W), (0, W)]), path(&[(2, W), (1, W)])]
+        vec![path(&[(0, W), (2, W)]), path(&[(1, W), (2, W)])]
     );
 }
 
@@ -303,7 +303,7 @@ fn walk_of_a_return_inside_a_closure_does_not_end_the_branch() {
     let paths = paths_of("returning_closure");
 
     // Assert
-    assert_eq!(paths, vec![path(&[(1, W), (2, W)]), path(&[(1, W)])]);
+    assert_eq!(paths, vec![path(&[(2, W), (1, W)])]);
 }
 
 #[test]
@@ -312,7 +312,7 @@ fn walk_of_a_return_inside_a_loop_block_does_not_end_the_branch() {
     let paths = paths_of("spinning");
 
     // Assert
-    assert_eq!(paths, vec![path(&[(1, W), (2, W)]), path(&[(1, W)])]);
+    assert_eq!(paths, vec![path(&[(2, W), (1, W)])]);
 }
 
 #[test]
@@ -321,7 +321,7 @@ fn walk_of_a_return_inside_a_loop_does_not_end_the_branch() {
     let paths = paths_of("looping");
 
     // Assert
-    assert_eq!(paths, vec![path(&[(1, W), (2, W)]), path(&[(1, W)])]);
+    assert_eq!(paths, vec![path(&[(2, W), (1, W)])]);
 }
 
 #[test]
@@ -330,7 +330,7 @@ fn walk_of_a_return_inside_a_while_does_not_end_the_branch() {
     let paths = paths_of("waiting");
 
     // Assert
-    assert_eq!(paths, vec![path(&[(1, W), (2, W)]), path(&[(1, W)])]);
+    assert_eq!(paths, vec![path(&[(2, W), (1, W)])]);
 }
 
 #[test]
@@ -339,7 +339,7 @@ fn walk_of_a_return_inside_an_async_block_does_not_end_the_branch() {
     let paths = paths_of("awaiting");
 
     // Assert
-    assert_eq!(paths, vec![path(&[(1, W), (2, W)]), path(&[(1, W)])]);
+    assert_eq!(paths, vec![path(&[(2, W), (1, W)])]);
 }
 
 #[test]
@@ -366,16 +366,16 @@ fn walk_of_an_if_let_over_a_value_that_is_no_chain_binds_nothing_and_goes_on() {
     let paths = paths_of("matching_value");
 
     // Assert
-    assert_eq!(paths, vec![path(&[(2, W)]), path(&[])]);
+    assert_eq!(paths, vec![path(&[(2, W)])]);
 }
 
 #[test]
-fn walk_of_an_if_without_else_keeps_the_path_skipping_it() {
+fn walk_of_an_if_without_else_keeps_the_path_through_it_alone() {
     // Arrange & Act
     let paths = paths_of("if_letting");
 
     // Assert
-    assert_eq!(paths, vec![path(&[(1, W)]), path(&[])]);
+    assert_eq!(paths, vec![path(&[(1, W)])]);
 }
 
 #[test]

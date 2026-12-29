@@ -30,6 +30,7 @@ fn effect_of_a_walked_callee_hands_over_each_of_its_paths_its_unresolved_and_the
                     ..PathRun::default()
                 },
                 PathRun {
+                    touches: vec![written(2)],
                     from: 1,
                     ..PathRun::default()
                 },
@@ -55,7 +56,7 @@ fn effect_of_a_walked_callee_hands_over_each_of_its_paths_its_unresolved_and_the
                     ..PathRun::default()
                 },
                 PathRun {
-                    touches: vec![written(0)],
+                    touches: vec![written(0), written(2)],
                     ..PathRun::default()
                 },
             ]),
@@ -103,16 +104,10 @@ fn handed_of_a_walked_callee_names_it_with_the_arms_given_and_touched_less_its_o
         effect,
         StepEffect {
             touches: Vec::new(),
-            followed: Some(vec![
-                PathRun {
-                    touches: vec![written(1), written(1)],
-                    ..PathRun::default()
-                },
-                PathRun {
-                    touches: vec![written(1), written(2)],
-                    ..PathRun::default()
-                },
-            ]),
+            followed: Some(vec![PathRun {
+                touches: vec![written(1), written(2)],
+                ..PathRun::default()
+            },]),
             calls: Vec::new(),
             unresolved: vec![String::from("external::settle")],
             helpers: vec![HelperCall {

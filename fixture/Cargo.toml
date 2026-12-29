@@ -16,6 +16,7 @@ members = [
     "record-of-arms",
     "recorded-risen",
     "split-crossing",
+    "stepped-dispatch",
 ]
 
 [workspace.package]

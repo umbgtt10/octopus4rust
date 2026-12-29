@@ -17,3 +17,4 @@ pub mod run_paths;
 pub mod step_effect;
 pub mod step_reading;
 pub mod walked_method;
+pub mod ways;
