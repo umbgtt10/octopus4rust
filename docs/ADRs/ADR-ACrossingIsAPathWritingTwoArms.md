@@ -54,3 +54,11 @@ lending it so reads it -- unless its trait is written whatever its receivers (in
 implementation, a supertrait from outside the workspace) or is itself from outside the workspace. Until 0.1.1 the
 `as_ref` and `as_deref` forms were taken as lending mutably, which counted collaborators whose traits take `&self` alone
 as written and made crossings of paths that write one arm.
+
+## Amendment (0.1.2, 2026-12-29)
+
+A path goes on through every branch point after the one that opened it, taking a branch of each, so two steps in
+sequence meet on it. Until 0.1.2 a path took one branch of one branch point, with every straight touch first: a method
+stepping one arm and handing the commands to another in the same call read as a join, where the design's section 10
+counts it a crossing, a knot of one for that method. Only the widest paths are kept -- a path whose touches all lie in
+another adds nothing to any figure -- so the reading stays polynomial.
